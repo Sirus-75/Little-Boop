@@ -135,5 +135,3 @@ That's Mochi. 🧸
 Built with the idea of making everyday computing a little less lonely and a lot more fun.
 
 **Mochi — Your Little Desktop Companion.** 💙
-
-Licensed under the [MIT License](LICENSE).
