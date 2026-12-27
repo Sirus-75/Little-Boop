@@ -278,8 +278,22 @@ async function handle(action, p = {}) {
       else if (cmd) answer = addCommand(cmd);
       else if (state.settings.provider === 'none') answer = 'I’m in offline mode! Try “add task …”, “remind me in 20 minutes to …”, or “start focus 25”. Enable AI in Settings to chat freely.';
       else {
-        try { answer = await providers.chat(state.settings, secretFor(state.settings.provider), state.messages, state.memories); }
-        catch (e) { state.messages.pop(); save(); throw new Error('AI connection failed. ' + e.message); }
+        broadcast('chat-stream-start', {});
+        try {
+          answer = await providers.chat(
+            state.settings,
+            secretFor(state.settings.provider),
+            state.messages,
+            state.memories,
+            chunk => broadcast('chat-stream', { chunk })
+          );
+        }
+        catch (e) {
+          broadcast('chat-stream-end', {});
+          state.messages.pop(); save();
+          throw new Error('AI connection failed. ' + e.message);
+        }
+        broadcast('chat-stream-end', {});
       }
       state.messages.push({ role: 'assistant', content: answer, time: Date.now() }); changed(); return publicState();
     }
@@ -310,6 +324,7 @@ app.whenReady().then(async () => {
     state.settings.skin = 'lilac'; state.settings.hoodUp = true; state.settings.designVersion = 3;
   }
   save(); createBuddy();
+  if (state.settings.provider === 'ollama' && state.settings.model) providers.warmOllama(state.settings.model);
   tray = new Tray(trayImage()); tray.setToolTip('Desktop Buddy'); tray.on('double-click', openPanel); menu();
   ipcMain.handle('buddy:invoke', async (event, action, payload) => {
     if (![buddy?.webContents.id, panel?.webContents.id].includes(event.sender.id)) throw new Error('Unauthorized window.');

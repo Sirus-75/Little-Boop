@@ -121,11 +121,35 @@ document.addEventListener('submit', async e => {
   if (id === 'chat-form' && !busy) {
     const text = $('#chat-input').value; if (!text.trim()) return;
     busy = true; $('#chat-input').value = ''; $('#chat-form button').disabled = true;
-    await run('chat', { text }); busy = false; if (page === 'chat') { render(); $('#chat-input')?.focus(); }
+    const log = $('#chat-log');
+    if (log) {
+      log.querySelector('.muted')?.remove();
+      const userEl = document.createElement('div');
+      userEl.className = 'message user';
+      userEl.textContent = text;
+      log.appendChild(userEl);
+      const botEl = document.createElement('div');
+      botEl.className = 'message assistant';
+      botEl.id = 'stream-bubble';
+      botEl.textContent = '…';
+      log.appendChild(botEl);
+      log.scrollTop = log.scrollHeight;
+    }
+    await run('chat', { text });
+    busy = false;
+    if (page === 'chat') { render(); $('#chat-input')?.focus(); }
   }
 });
 window.buddy.on(({event,data}) => {
   if (event === 'state') { state = data; if (!['settings','chat','tasks','data','shortcuts'].includes(page)) render(); }
+  if (event === 'chat-stream' && page === 'chat') {
+    const el = $('#stream-bubble');
+    if (el) {
+      if (el.textContent === '…') el.textContent = '';
+      el.textContent += data.chunk || '';
+      const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
+    }
+  }
 });
 setInterval(updateTimer, 1000);
 (async () => { state = await run('state', {}, false); ollama = await run('ollama', {}, false) || ollama; render(); })();
