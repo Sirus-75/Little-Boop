@@ -98,6 +98,10 @@ Offline commands include:
 
 The app creates `buddy.db` in Electron's per-user application data directory to store settings, tasks, reminders, shortcuts, conversations, and manually saved memories. API keys are encrypted with Electron `safeStorage` using Windows credential protection. Personal data and keys are excluded from Git by default. History retention is configurable, and history and individual memories can be deleted in the dashboard.
 
+To use a different data directory, set `DESKTOP_BUDDY_DATA_DIR` before launching the app. That directory contains private data and should stay outside the repository.
+
+Reminders and focus sessions run while the app is open. Overdue reminders are delivered on the next launch. Quiet mode suppresses spontaneous comments and wellness prompts, while scheduled reminders still run.
+
 The renderer runs with context isolation and a sandbox. The main process handles storage, provider requests, and a limited set of user-initiated actions. AI responses cannot execute commands or open files.
 
 ---

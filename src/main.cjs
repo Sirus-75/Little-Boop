@@ -5,6 +5,13 @@ const fs = require('node:fs');
 const { defaults, parseCommand, makeItem, trimHistory, validateEndpoint } = require('./core.cjs');
 const providers = require('./providers.cjs');
 
+// Optional portable data directory, useful for separate profiles and testing.
+if (process.env.DESKTOP_BUDDY_DATA_DIR) {
+  const dataDir = path.resolve(process.env.DESKTOP_BUDDY_DATA_DIR);
+  fs.mkdirSync(dataDir, { recursive:true });
+  app.setPath('userData', dataDir);
+}
+
 let buddy, panel, tray, db, state, drag, quitting = false;
 let walkX, walkDirection = -1, walking = false, pauseWalkingUntil = Date.now() + 1800;
 const providersList = ['none', 'ollama', 'openai', 'gemini', 'custom'];
@@ -49,6 +56,7 @@ function openPanel() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   panel.loadFile(path.join(__dirname, 'panel.html'));
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  panel.webContents.on('will-navigate', e => e.preventDefault());
   panel.on('closed', () => { panel = null; });
 }
 function createBuddy() {
@@ -63,6 +71,7 @@ function createBuddy() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   buddy.loadFile(path.join(__dirname, 'buddy.html'));
   buddy.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  buddy.webContents.on('will-navigate', e => e.preventDefault());
   buddy.on('closed', () => { buddy = null; });
 }
 function menu() {
@@ -87,6 +96,16 @@ function textValue(value) {
   const text = String(value || '').trim().slice(0, 2000);
   if (!text) throw new Error('Please enter some text.');
   return text;
+}
+async function openShortcut(item) {
+  if (item.kind === 'url') {
+    const u = new URL(item.target);
+    if (!['https:', 'http:'].includes(u.protocol)) throw new Error('Use a web URL.');
+    await shell.openExternal(u.href);
+  } else {
+    const err = await shell.openPath(item.target);
+    if (err) throw new Error(err);
+  }
 }
 function addCommand(cmd) {
   if (cmd.type === 'task') { state.tasks.push(makeItem(cmd.text, { done: false })); return 'Task added!'; }
@@ -167,8 +186,7 @@ async function handle(action, p = {}) {
     }
     case 'shortcut-open': {
       const item = state.shortcuts.find(x => x.id === p.id); if (!item) throw new Error('Shortcut not found.');
-      if (item.kind === 'url') await shell.openExternal(item.target);
-      else { const err = await shell.openPath(item.target); if (err) throw new Error(err); } return true;
+      await openShortcut(item); return true;
     }
     case 'shortcut-delete': state.shortcuts = state.shortcuts.filter(x => x.id !== p.id); break;
     case 'chat': {
@@ -178,8 +196,7 @@ async function handle(action, p = {}) {
       if (cmd?.type === 'shortcut') {
         const entry = state.shortcuts.find(x => x.text.toLowerCase() === cmd.name.toLowerCase());
         if (entry) {
-          if (entry.kind === 'url') await shell.openExternal(entry.target);
-          else { const err = await shell.openPath(entry.target); if (err) throw new Error(err); }
+          await openShortcut(entry);
           answer = 'Opening ' + entry.text + '!';
         } else answer = 'I couldn’t find that shortcut. Add it in the Shortcuts section first.';
       }
