@@ -16,18 +16,18 @@ function paint() {
   pet.classList.toggle('sitting', sitting);
 }
 
-function react(text, expression = 'happy', duration = 2800) {
+function react(text, expression = 'happy', duration = 2800, persistent = false) {
   clearTimeout(moodTimer); clearTimeout(bubbleTimer);
   const allowed = ['happy', 'dance', 'annoyed', 'surprise', 'curious', 'cry', 'sulk', 'hide', 'peek', 'sleeping'];
   mood = allowed.includes(expression) ? expression : 'happy';
-  sitting = ['cry', 'sulk', 'peek', 'hide'].includes(mood) || (sitting && mood === 'neutral');
+  sitting = ['cry', 'sulk', 'peek', 'hide', 'sleeping'].includes(mood) || (sitting && mood === 'neutral');
   paint();
   if (text) {
     bubble.textContent = text;
     bubble.hidden = false;
-    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, Math.max(3600, duration));
+    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, Math.max(3600, Math.min(duration, 6500)));
   }
-  if (mood !== 'sleeping') {
+  if (!persistent && mood !== 'sleeping') {
     moodTimer = setTimeout(() => { mood = 'neutral'; sitting = false; paint(); }, duration);
   }
 }
@@ -83,7 +83,7 @@ pet.addEventListener('contextmenu', e => { e.preventDefault(); window.buddy.call
 pet.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.buddy.call('open'); } });
 
 window.buddy.on(({ event, data }) => {
-  if (event === 'reaction') react(data.text, data.mood, data.duration || 3200);
+  if (event === 'reaction') react(data.text, data.mood, data.duration || 3200, !!data.persistent);
   if (event === 'appearance') document.body.dataset.skin = data;
   if (event === 'hood') document.body.dataset.hood = data ? 'up' : 'down';
   if (event === 'sit') { sitting = !!data; paint(); }

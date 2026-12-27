@@ -154,7 +154,54 @@ async function openShortcut(item) {
     if (err) throw new Error(err);
   }
 }
+function ensureMood() {
+  if (!state.mood || typeof state.mood !== 'object') state.mood = defaults().mood;
+  for (const k of ['affection', 'patience', 'energy']) state.mood[k] = Math.max(0, Math.min(100, Number(state.mood[k]) || 0));
+  if (!state.mood.current) state.mood.current = 'happy';
+  return state.mood;
+}
+function setMood(mood, { affection = 0, patience = 0, energy = 0, text = '', duration = 0, push = true } = {}) {
+  const m = ensureMood();
+  m.affection = Math.max(0, Math.min(100, m.affection + affection));
+  m.patience = Math.max(0, Math.min(100, m.patience + patience));
+  m.energy = Math.max(0, Math.min(100, m.energy + energy));
+  if (mood) m.current = mood;
+  m.updated = Date.now();
+  // Persistent mood duration: angry/sulk/cry linger until calmed or apologized to!
+  const linger = duration || (['annoyed', 'sulk', 'cry', 'hide'].includes(m.current) ? 45000 : 12000);
+  if (push) {
+    if (text) pauseWalkingUntil = Date.now() + 3200;
+    broadcast('reaction', { text, mood: m.current, duration: linger, persistent: ['annoyed', 'sulk', 'cry', 'hide', 'sleeping'].includes(m.current) });
+  }
+  changed();
+  return m;
+}
+function applyCare(action) {
+  if (action === 'pat') {
+    const m = setMood('happy', { affection: 12, patience: 18, text: pickFreshLine(['*purrs softly* Okay, that feels nice.', 'Hehe, more headpats please!', 'Fine… I like you again.']), duration: 6000 });
+    return 'You patted ' + state.settings.name + '! Affection is now ' + m.affection + '/100.';
+  }
+  if (action === 'snack') {
+    const m = setMood('dance', { affection: 15, patience: 20, energy: 25, text: pickFreshLine(['YUM! A snack for me?!', 'Best human ever! *happy dance*', 'Nom nom nom! Mood instantly fixed!']), duration: 5500 });
+    return 'Snack delivered! ' + state.settings.name + ' is thrilled (' + m.affection + '/100 affection).';
+  }
+  if (action === 'apologize') {
+    const m = setMood('happy', { affection: 8, patience: 35, text: pickFreshLine(['*sniffs* …okay, I forgive you.', 'Hmph. Don’t do it again, okay?', 'Apology accepted! Let’s be friends.']), duration: 6000 });
+    return state.settings.name + ' forgave you! Mood is now ' + m.current + '.';
+  }
+  if (action === 'dance') {
+    setMood('dance', { energy: -6, affection: 6, text: pickFreshLine(['Wiggle wiggle wiggle!', 'Party time on your desktop!', 'Watch these tiny paws go!']), duration: 4800 });
+    return state.settings.name + ' did a happy little dance!';
+  }
+  if (action === 'nap') {
+    setMood('sleeping', { energy: 30, text: pickFreshLine(['Zzz… five more minutes…', 'Tucking into my hoodie… goodnight!']), duration: 60000 });
+    return state.settings.name + ' curled up for a nap.';
+  }
+  const m = ensureMood();
+  return 'Mood: ' + m.current + ' · Affection ' + m.affection + '/100 · Patience ' + m.patience + '/100 · Energy ' + m.energy + '/100.';
+}
 function addCommand(cmd) {
+  if (cmd.type === 'care') return applyCare(cmd.action);
   if (cmd.type === 'task') { state.tasks.push(makeItem(cmd.text, { done: false })); return 'Task added!'; }
   if (cmd.type === 'reminder') { state.reminders.push(makeItem(cmd.text, { due: cmd.due, fired: false })); return 'Reminder scheduled!'; }
   if (cmd.type === 'focus') { state.focus = { end: Date.now() + cmd.minutes * 60000, minutes: cmd.minutes }; return 'Focus timer started!'; }
@@ -197,6 +244,7 @@ async function handle(action, p = {}) {
       }
       drag = null; return true;
     }
+    case 'care': applyCare(p.action); return publicState();
     case 'mischief': {
       if (!buddy) return false;
       walkX = undefined; walkY = undefined;
@@ -205,16 +253,19 @@ async function handle(action, p = {}) {
         roamMode = 'hide';
         roamSpeed = 210;
         pauseWalkingUntil = Date.now() + 250;
+        setMood('hide', { patience: -22, affection: -8, push: false });
       } else if (p.action === 'annoyed') {
         roamTarget = pickRandomTarget();
         roamMode = 'escape';
         roamSpeed = 185;
         pauseWalkingUntil = Date.now() + 350;
+        setMood('annoyed', { patience: -18, affection: -4, push: false });
       } else if (p.action === 'cry') {
         roamTarget = null;
         roamMode = 'wander';
-        pauseWalkingUntil = Date.now() + 6500;
+        pauseWalkingUntil = Date.now() + 30000;
         sendBuddy('sit', true);
+        setMood('cry', { patience: -30, affection: -12, energy: -10, push: false });
       }
       return true;
     }
@@ -249,7 +300,11 @@ async function handle(action, p = {}) {
     }
     case 'install-ollama': await shell.openExternal('https://ollama.com/download/windows'); return true;
     case 'task-add': state.tasks.push(makeItem(textValue(p.text), { done: false })); break;
-    case 'task-toggle': { const t = state.tasks.find(x => x.id === p.id); if (t) { t.done = !t.done; if (t.done) say('You did it! Victory dance!', 'dance'); } break; }
+    case 'task-toggle': {
+      const t = state.tasks.find(x => x.id === p.id);
+      if (t) { t.done = !t.done; if (t.done) setMood('dance', { affection: 10, patience: 12, text: 'You did it! Victory dance!', duration: 4800 }); }
+      break;
+    }
     case 'task-delete': state.tasks = state.tasks.filter(x => x.id !== p.id); break;
     case 'reminder-add': {
       const due = Number(p.due); if (!Number.isFinite(due) || due <= Date.now()) throw new Error('Choose a future time.');
@@ -298,7 +353,8 @@ async function handle(action, p = {}) {
             secretFor(state.settings.provider),
             state.messages,
             state.memories,
-            chunk => broadcast('chat-stream', { chunk })
+            chunk => broadcast('chat-stream', { chunk }),
+            ensureMood()
           );
         }
         catch (e) {

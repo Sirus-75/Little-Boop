@@ -9,6 +9,10 @@ test('offline commands create predictable instructions', () => {
   assert.deepEqual(parseCommand('open Chrome'), { type:'shortcut', name:'Chrome' });
   assert.equal(parseCommand('start focus 999'), null);
   assert.equal(parseCommand('hello'), null);
+  assert.deepEqual(parseCommand('sorry'), { type:'care', action:'apologize' });
+  assert.deepEqual(parseCommand('give snack'), { type:'care', action:'snack' });
+  assert.deepEqual(parseCommand('pat'), { type:'care', action:'pat' });
+  assert.deepEqual(parseCommand('mood?'), { type:'care', action:'mood' });
 });
 test('history retention and item IDs', () => {
   const s = defaults(); s.settings.retention = 20;

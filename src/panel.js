@@ -25,8 +25,16 @@ function render() {
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   if (page === 'home') {
     const pending = state.tasks.filter(t => !t.done).length;
+    const mood = state.mood || { current: 'happy', affection: 65, patience: 100, energy: 85 };
+    const moodLabels = { happy: 'Happy', dance: 'Excited', annoyed: 'Annoyed', sulk: 'Sulking', cry: 'Crying', hide: 'Hiding', peek: 'Curious', curious: 'Curious', surprise: 'Surprised', sleeping: 'Sleepy' };
     main.innerHTML = header('Hey, I’m ' + esc(state.settings.name) + '!', 'Always on your screen — helping, watching, and occasionally being a tiny menace.') +
-      '<section class="card hero"><div><span class="pill">Mood: mischievous</span><h2>Tiny companion, big attitude.</h2><p>Poke me to react, double-click to open this studio, or try dragging me (no promises I’ll stay put).</p><button class="primary" data-go="chat">Talk to ' + esc(state.settings.name) + '</button></div><div class="hero-art" aria-hidden="true">🧸</div></section>' +
+      '<section class="card hero"><div><span class="pill">Mood: ' + esc(moodLabels[mood.current] || mood.current) + '</span><h2>Tiny companion, big attitude.</h2><p>Poke me to react, double-click to open this studio, or try dragging me (no promises I’ll stay put).</p><button class="primary" data-go="chat">Talk to ' + esc(state.settings.name) + '</button></div><div class="hero-art" aria-hidden="true">🧸</div></section>' +
+      '<section class="card"><h2>Mood & Care</h2><div class="meters">' +
+      '<div><span>Affection</span><div class="bar"><div class="fill" style="width:' + Math.max(0, Math.min(100, mood.affection)) + '%"></div></div><small>' + mood.affection + '/100</small></div>' +
+      '<div><span>Patience</span><div class="bar"><div class="fill warn" style="width:' + Math.max(0, Math.min(100, mood.patience)) + '%"></div></div><small>' + mood.patience + '/100</small></div>' +
+      '<div><span>Energy</span><div class="bar"><div class="fill energy" style="width:' + Math.max(0, Math.min(100, mood.energy)) + '%"></div></div><small>' + mood.energy + '/100</small></div>' +
+      '</div><div class="row" style="margin-top:12px">' +
+      '<button data-care="pat">Pat head</button><button data-care="snack">Give snack</button><button data-care="apologize">Apologize</button><button data-care="dance">Dance</button><button data-care="nap">Nap</button></div></section>' +
       '<div class="grid"><section class="card"><div class="stat">' + pending + '</div><div>Tasks waiting</div><button data-go="tasks">View tasks</button></section>' +
       '<section class="card"><div class="stat">' + state.reminders.filter(r => !r.fired).length + '</div><div>Upcoming reminders</div><button data-go="tasks">View reminders</button></section>' +
       '<section class="card"><div class="stat">◷</div><div>Focus session</div><button data-go="focus">Open timer</button></section></div>' +
@@ -36,7 +44,7 @@ function render() {
       '<section class="card"><div class="chat-log" id="chat-log">' +
       (state.messages.length ? state.messages.map(m => '<div class="message ' + (m.role === 'user' ? 'user' : 'assistant') + '">' + esc(m.content) + '</div>').join('') : '<p class="muted">Say hello! You can also type “add task finish report”.</p>') +
       '</div><form id="chat-form" class="row"><input id="chat-input" maxlength="2000" placeholder="Message your buddy…" required autocomplete="off"><button class="primary" ' + (busy ? 'disabled' : '') + '>Send</button></form>' +
-      '<div class="hint">Commands work offline · add task … · remind me in 20 minutes to … · start focus 25 · open [shortcut name]</div></section>';
+      '<div class="hint">Offline commands · add task … · remind me in 20 minutes to … · start focus 25 · sorry · give snack · pat · dance · mood</div></section>';
     const log = $('#chat-log'); log.scrollTop = log.scrollHeight;
   } else if (page === 'tasks') {
     main.innerHTML = header('Tasks & reminders', 'Keep track of the little things.') +
@@ -98,6 +106,7 @@ function updateTimer() {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.page || b.dataset.go) { page = b.dataset.page || b.dataset.go; render(); return; }
+  if (b.dataset.care) { await run('care', { action: b.dataset.care }); return; }
   const a = b.dataset.action; if (!a) return;
   if (a === 'refresh-ollama') { ollama = await run('ollama', {}, false) || ollama; toast(ollama.running ? 'Ollama detected.' : 'Ollama is not running on port 11434.'); render(); return; }
   if (a === 'test-provider') { b.disabled = true; const r = await run('test-provider', {}, false); if (r) toast('Connection successful.'); b.disabled = false; return; }

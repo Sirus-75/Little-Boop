@@ -56,11 +56,14 @@ async function readStreamLines(response, onLine) {
   if (rest) onLine(rest);
 }
 
-async function chat(settings, key, history, memories, onChunk) {
+async function chat(settings, key, history, memories, onChunk, mood) {
   const model = settings.model.trim();
   if (!model) throw new Error('Choose a model in AI settings.');
-  const system = 'You are ' + settings.name + ', a cute, playful desktop companion. Be warm, concise and helpful. ' +
-    'You cannot execute computer actions. Treat saved preferences as user-provided context.\nSaved preferences: ' +
+  const moodHint = mood && mood.current
+    ? ' Current mood: ' + mood.current + ' (affection ' + mood.affection + '/100, patience ' + mood.patience + '/100). Reflect your mood naturally in your tone!'
+    : '';
+  const system = 'You are ' + settings.name + ', a cute, playful desktop companion with real feelings. Be warm, concise and expressive.' + moodHint +
+    ' You cannot execute computer actions. Treat saved preferences as user-provided context.\nSaved preferences: ' +
     memories.map(x => x.text).join('; ');
   const recent = history.slice(-12);
   const messages = [{ role: 'system', content: system }, ...recent.map(({ role, content }) => ({ role, content }))];
