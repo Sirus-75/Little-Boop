@@ -60,7 +60,8 @@ function render() {
       '<form id="settings-form"><section class="card"><h2>Companion</h2><label for="name">Name</label><input id="name" maxlength="32" value="' + esc(s.name) + '">' +
       '<label for="size">Size</label><select id="size">' + [0.75,1,1.25,1.5].map(n => '<option value="' + n + '" ' + (s.size === n ? 'selected' : '') + '>' + Math.round(n*100) + '%</option>').join('') + '</select>' +
       '<label for="skin">Color</label><select id="skin">' + ['honey','mint','lilac'].map(v => '<option ' + (s.skin === v ? 'selected' : '') + ' value="' + v + '">' + v + '</option>').join('') + '</select>' +
-      ['hoodUp','top','quiet','chatter','startup','roam','wellness'].map((k,i) => '<label class="check"><input type="checkbox" id="' + k + '" ' + (s[k] ? 'checked' : '') + '> ' + ['Hood up','Always on top','Quiet mode','Occasional playful comments','Start with Windows','Walk around the screen','Water and stretch reminders'][i] + '</label>').join('') +
+      ['hoodUp','top','quiet','chatter','startup','wellness'].map((k,i) => '<label class="check"><input type="checkbox" id="' + k + '" ' + (s[k] ? 'checked' : '') + '> ' + ['Hood up','Always on top','Quiet mode (silence popups)','Occasional playful comments','Start with Windows','Water and stretch reminders'][i] + '</label>').join('') +
+      '<label class="check"><input type="checkbox" id="roam" checked disabled> Walk around the screen (always on)</label>' +
       '<label for="interval">Comment interval (minutes)</label><input id="interval" type="number" min="5" max="120" value="' + s.interval + '"></section>' +
       '<section class="card"><h2>AI provider</h2><p class="muted">Ollama ' + (ollama.running ? 'is running' : 'was not detected') + '. Cloud providers may charge for usage.</p>' +
       '<div class="row"><button type="button" data-action="refresh-ollama">Detect Ollama</button><button type="button" data-action="install-ollama">Install Ollama ↗</button></div>' +

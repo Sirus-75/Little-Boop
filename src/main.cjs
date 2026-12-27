@@ -167,7 +167,7 @@ async function handle(action, p = {}) {
         state.settings.position = { x: b.x, y: b.y };
         walkX = undefined; walkY = undefined;
         dragEscapeCount += 1;
-        if (state.settings.roam && !state.settings.quiet && Math.random() < (dragEscapeCount >= 2 ? 0.78 : 0.45)) {
+        if (Math.random() < (dragEscapeCount >= 2 ? 0.78 : 0.45)) {
           // Playfully refuses to stay put and dashes to a spot it prefers.
           roamTarget = pickRandomTarget();
           roamMode = 'escape';
@@ -208,7 +208,8 @@ async function handle(action, p = {}) {
     case 'settings': {
       const s = state.settings;
       if (typeof p.name === 'string') s.name = p.name.trim().slice(0, 32) || 'Mochi';
-      for (const key of ['top', 'quiet', 'chatter', 'startup', 'roam', 'wellness', 'hoodUp']) if (typeof p[key] === 'boolean') s[key] = p[key];
+      for (const key of ['top', 'quiet', 'chatter', 'startup', 'wellness', 'hoodUp']) if (typeof p[key] === 'boolean') s[key] = p[key];
+      s.roam = true;
       if (['honey','mint','lilac'].includes(p.skin)) s.skin = p.skin;
       if (p.size != null) s.size = Math.max(0.75, Math.min(1.5, Number(p.size) || 1));
       if (p.interval != null) s.interval = Math.max(5, Math.min(120, Number(p.interval) || 15));
@@ -303,10 +304,8 @@ app.whenReady().then(async () => {
     } catch {}
   }
   const previousSettings = row ? JSON.parse(row.value).settings || {} : {};
-  if (state.settings.motionVersion !== 3 || (row && (previousSettings.motionVersion || 0) < 3)) {
-    state.settings.roam = true;
-    state.settings.motionVersion = 3;
-  }
+  state.settings.roam = true;
+  state.settings.motionVersion = 4;
   if (state.settings.designVersion !== 3 || (row && !previousSettings.designVersion)) {
     state.settings.skin = 'lilac'; state.settings.hoodUp = true; state.settings.designVersion = 3;
   }
@@ -324,7 +323,7 @@ app.whenReady().then(async () => {
   setInterval(() => {
     const now = Date.now(), dt = Math.min(0.08, (now - lastWalkTick) / 1000);
     lastWalkTick = now;
-    const active = !!(buddy && !buddy.isDestroyed() && buddy.isVisible() && state.settings.roam && !state.settings.quiet && !drag && now >= pauseWalkingUntil);
+    const active = !!(buddy && !buddy.isDestroyed() && buddy.isVisible() && !drag && now >= pauseWalkingUntil);
     if (active !== walking) {
       walking = active;
       if (!active) { walkX = undefined; walkY = undefined; }
