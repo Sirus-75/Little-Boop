@@ -177,6 +177,27 @@
       <path d="M116 82q10-7 20 0"/>
     </g>
 
+    <!-- Expressions: CRY (watery sad eyes + wobbly mouth) -->
+    <g class="face-cry" filter="url(#glow)" fill="none" stroke="#cbe3ff" stroke-width="4.2">
+      <path d="M62 84q10-9 22-2"/>
+      <path d="M138 84q-10-9-22-2"/>
+      <path d="M64 89q9 4 19 0" stroke="#7eb8ff" stroke-width="2.6"/>
+      <path d="M117 89q10 4 19 0" stroke="#7eb8ff" stroke-width="2.6"/>
+    </g>
+    <path class="mouth-sad" d="M92 100q8-7 16 0" fill="none" stroke="#c7deff" stroke-width="2.5" filter="url(#soft-glow)"/>
+
+    <!-- Expressions: SULK (flat half-lidded grumpy eyes) -->
+    <g class="face-sulk" filter="url(#glow)" fill="#d6e6ff" stroke="none">
+      <path d="M61 78h24v6q0 6-12 6t-12-6Z"/>
+      <path d="M115 78h24v6q0 6-12 6t-12-6Z"/>
+    </g>
+
+    <!-- Expressions: PEEK (focused curious watching eyes) -->
+    <g class="face-peek" filter="url(#glow)" fill="#e4f0ff" stroke="#8cb6ff" stroke-width="1.2">
+      <rect x="66" y="71" width="13" height="16" rx="6.5"/>
+      <rect x="121" y="71" width="13" height="16" rx="6.5"/>
+    </g>
+
     <!-- Slanted glowing cheek blush -->
     <g class="cheeks" stroke="#9eb8ff" stroke-width="2" opacity=".75" filter="url(#soft-glow)">
       <path d="M56 91l-2.5 5.5m5.5-5.5-2.5 5.5m5.5-5.5-2.5 5.5"/>
@@ -198,6 +219,14 @@
   </g>
   <g class="fx-curious" fill="#6559a8" font-weight="900" font-size="24" stroke="none">
     <text x="164" y="42">?</text>
+  </g>
+  <g class="fx-cry" fill="#7fc8ff" stroke="#d8eeff" stroke-width="1">
+    <path class="tear tear-left" d="M68 91q-4 7 0 11 4-4 0-11Z"/>
+    <path class="tear tear-right" d="M132 91q-4 7 0 11 4-4 0-11Z"/>
+  </g>
+  <g class="fx-sulk" fill="none" stroke="#2d2942" stroke-width="2.2" stroke-linecap="round">
+    <path d="M144 33q5-14 14-8 6-10 14-2 10-4 10 8 8 4 0 11 4 8-8 7-6 6-14 0-12 4-12-6-9-4-4-10Z"/>
+    <path d="M150 32q8 8 18-2m-14 10q12-4 20 2" stroke-width="1.5" opacity=".75"/>
   </g>
 </svg>
 </div>

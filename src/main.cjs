@@ -13,7 +13,9 @@ if (process.env.DESKTOP_BUDDY_DATA_DIR) {
 }
 
 let buddy, panel, tray, db, state, drag, quitting = false;
-let walkX, walkY, walkDirection = -1, walkVy = 0, walking = false, pauseWalkingUntil = Date.now() + 1200, nextRoamTurn = Date.now() + 6000;
+let walkX, walkY, walkDirection = -1, walking = false, pauseWalkingUntil = Date.now() + 900;
+let roamTarget = null, roamMode = 'wander', roamSpeed = 115, nextCursorVisit = Date.now() + 28000;
+let lastCursor = null, cursorStillSince = Date.now(), dragEscapeCount = 0;
 const providersList = ['none', 'ollama', 'openai', 'gemini', 'custom'];
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
@@ -30,7 +32,39 @@ function publicState() {
   const { secrets, ...rest } = state;
   return { ...rest, keyPresent: !!secrets[state.settings.provider] };
 }
-function say(text, mood = 'happy') { pauseWalkingUntil = Date.now() + 3500; broadcast('reaction', { text, mood }); }
+function workBounds() {
+  const b = buddy.getBounds(), a = screen.getDisplayMatching(b).workArea;
+  return {
+    b,
+    minX: a.x + 4,
+    maxX: Math.max(a.x + 4, a.x + a.width - b.width - 4),
+    minY: a.y + 4,
+    maxY: Math.max(a.y + 4, a.y + a.height - b.height - 4)
+  };
+}
+function pickRandomTarget() {
+  const { b, minX, maxX, minY, maxY } = workBounds();
+  for (let i = 0; i < 6; i++) {
+    const x = minX + Math.random() * (maxX - minX);
+    const y = minY + Math.random() * (maxY - minY);
+    if (Math.hypot(x - b.x, y - b.y) > 220) return { x, y };
+  }
+  return { x: minX + Math.random() * (maxX - minX), y: minY + Math.random() * (maxY - minY) };
+}
+function pickCornerTarget() {
+  const { minX, maxX, minY, maxY } = workBounds();
+  const corners = [{ x: minX, y: maxY }, { x: maxX, y: maxY }, { x: minX, y: minY }, { x: maxX, y: minY }];
+  return corners[Math.floor(Math.random() * corners.length)];
+}
+function sendBuddy(event, data) {
+  if (buddy && !buddy.isDestroyed()) buddy.webContents.send('buddy:event', { event, data });
+}
+function say(text, mood = 'happy', duration = 3200) {
+  if (['happy', 'annoyed', 'cry', 'sulk', 'hide', 'peek', 'curious', 'surprise'].includes(mood)) {
+    pauseWalkingUntil = Date.now() + Math.min(duration, 4500);
+  }
+  broadcast('reaction', { text, mood, duration });
+}
 function notify(text) {
   say(text, 'happy');
   if (Notification.isSupported()) new Notification({ title: state.settings.name, body: text }).show();
@@ -132,10 +166,44 @@ async function handle(action, p = {}) {
         const b = buddy.getBounds();
         state.settings.position = { x: b.x, y: b.y };
         walkX = undefined; walkY = undefined;
-        pauseWalkingUntil = Date.now() + 2500;
+        dragEscapeCount += 1;
+        if (state.settings.roam && !state.settings.quiet && Math.random() < (dragEscapeCount >= 2 ? 0.78 : 0.45)) {
+          // Playfully refuses to stay put and dashes to a spot it prefers.
+          roamTarget = pickRandomTarget();
+          roamMode = 'escape';
+          roamSpeed = 190;
+          pauseWalkingUntil = Date.now() + 750;
+          setTimeout(() => {
+            const lines = ['Nope! I like THIS spot better!', 'Hmph! Catch me if you can!', 'You can’t tell me where to sit!'];
+            say(lines[Math.floor(Math.random() * lines.length)], 'annoyed', 2800);
+          }, 800);
+        } else {
+          pauseWalkingUntil = Date.now() + 1800;
+        }
         save();
       }
       drag = null; return true;
+    }
+    case 'mischief': {
+      if (!buddy) return false;
+      walkX = undefined; walkY = undefined;
+      if (p.action === 'hide') {
+        roamTarget = pickCornerTarget();
+        roamMode = 'hide';
+        roamSpeed = 210;
+        pauseWalkingUntil = Date.now() + 250;
+      } else if (p.action === 'annoyed') {
+        roamTarget = pickRandomTarget();
+        roamMode = 'escape';
+        roamSpeed = 185;
+        pauseWalkingUntil = Date.now() + 350;
+      } else if (p.action === 'cry') {
+        roamTarget = null;
+        roamMode = 'wander';
+        pauseWalkingUntil = Date.now() + 6500;
+        sendBuddy('sit', true);
+      }
+      return true;
     }
     case 'settings': {
       const s = state.settings;
@@ -235,9 +303,9 @@ app.whenReady().then(async () => {
     } catch {}
   }
   const previousSettings = row ? JSON.parse(row.value).settings || {} : {};
-  if (state.settings.motionVersion !== 2 || (row && !previousSettings.motionVersion)) {
+  if (state.settings.motionVersion !== 3 || (row && (previousSettings.motionVersion || 0) < 3)) {
     state.settings.roam = true;
-    state.settings.motionVersion = 2;
+    state.settings.motionVersion = 3;
   }
   if (state.settings.designVersion !== 3 || (row && !previousSettings.designVersion)) {
     state.settings.skin = 'lilac'; state.settings.hoodUp = true; state.settings.designVersion = 3;
@@ -252,56 +320,83 @@ app.whenReady().then(async () => {
   let nextChatter = Date.now() + state.settings.interval * 60000;
   let nextWellness = Date.now() + 45 * 60000;
   let lastWalkTick = Date.now();
-  // Autonomous 2D roaming with random pauses, direction flips, and edge bounces.
+  // Autonomous 2D waypoint roaming: wanders the whole screen, visits cursor, hides, and escapes drags.
   setInterval(() => {
     const now = Date.now(), dt = Math.min(0.08, (now - lastWalkTick) / 1000);
     lastWalkTick = now;
     const active = !!(buddy && !buddy.isDestroyed() && buddy.isVisible() && state.settings.roam && !state.settings.quiet && !drag && now >= pauseWalkingUntil);
     if (active !== walking) {
-      walking = active; walkX = undefined; walkY = undefined;
-      if (buddy && !buddy.isDestroyed()) buddy.webContents.send('buddy:event', { event:'walking', data:{ active:walking, direction:walkDirection } });
+      walking = active;
+      if (!active) { walkX = undefined; walkY = undefined; }
+      sendBuddy('walking', { active: walking, direction: walkDirection });
     }
     if (!active) return;
-    const b = buddy.getBounds(), a = screen.getDisplayMatching(b).workArea;
+
+    const { b, minX, maxX, minY, maxY } = workBounds();
     if (walkX === undefined) walkX = b.x;
     if (walkY === undefined) walkY = b.y;
-    if (now >= nextRoamTurn) {
-      nextRoamTurn = now + 4500 + Math.random() * 5500;
-      if (Math.random() < 0.35) {
-        pauseWalkingUntil = now + 1800 + Math.random() * 2000;
-        walkDirection = Math.random() < 0.5 ? -1 : 1;
-        walkVy = (Math.random() - 0.5) * 26;
-        if (Math.random() < 0.4) buddy.webContents.send('buddy:event', { event:'reaction', data:{ text:'', mood:'curious' } });
-        return;
+
+    // Occasionally stroll over near where the user is working/typing (privacy-safe: cursor only, no keylogging).
+    if (roamMode === 'wander' && now >= nextCursorVisit && now - cursorStillSince > 4000) {
+      const c = screen.getCursorScreenPoint();
+      roamTarget = {
+        x: Math.max(minX, Math.min(maxX, c.x + (Math.random() < 0.5 ? -b.width - 14 : 24))),
+        y: Math.max(minY, Math.min(maxY, c.y - b.height * 0.55))
+      };
+      roamMode = 'peek';
+      roamSpeed = 145;
+      nextCursorVisit = now + 35000 + Math.random() * 25000;
+    }
+
+    if (!roamTarget) {
+      roamTarget = pickRandomTarget();
+      roamMode = 'wander';
+      roamSpeed = 105 + Math.random() * 35;
+    }
+
+    const dx = roamTarget.x - walkX, dy = roamTarget.y - walkY;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 8) {
+      const arrivedMode = roamMode;
+      roamTarget = null;
+      roamMode = 'wander';
+      if (arrivedMode === 'hide') {
+        pauseWalkingUntil = now + 5200;
+        sendBuddy('reaction', { text: 'Hmph… I’m hiding here.', mood: 'hide', duration: 5000 });
+      } else if (arrivedMode === 'peek') {
+        pauseWalkingUntil = now + 5500;
+        const lines = ['Ooo, what are you typing?', 'I’m watching… don’t procrastinate!', 'Wait, let me see what you’re making!'];
+        sendBuddy('reaction', { text: lines[Math.floor(Math.random() * lines.length)], mood: 'peek', duration: 5200 });
+      } else if (arrivedMode === 'escape') {
+        pauseWalkingUntil = now + 2600;
+        sendBuddy('reaction', { text: '', mood: 'sulk', duration: 2500 });
+      } else if (Math.random() < 0.4) {
+        pauseWalkingUntil = now + 1800 + Math.random() * 2200;
+        sendBuddy('reaction', { text: '', mood: Math.random() < 0.5 ? 'curious' : 'sulk', duration: 2000 });
+      } else {
+        pauseWalkingUntil = now + 700 + Math.random() * 900;
       }
-      walkDirection = Math.random() < 0.5 ? -1 : 1;
-      walkVy = (Math.random() - 0.5) * 26;
-      buddy.webContents.send('buddy:event', { event:'walking', data:{ active:true, direction:walkDirection } });
+      return;
     }
-    const minX = a.x + 2, maxX = Math.max(minX, a.x + a.width - b.width - 2);
-    const minY = a.y + 40, maxY = Math.max(minY, a.y + a.height - b.height - 2);
-    walkX += walkDirection * 74 * dt;
-    walkY += walkVy * dt;
-    let bounced = false;
-    if (walkX <= minX || walkX >= maxX) {
-      walkX = Math.max(minX, Math.min(maxX, walkX));
-      walkDirection *= -1;
-      bounced = true;
+
+    const step = Math.min(dist, roamSpeed * dt);
+    const nextDir = dx < -1 ? -1 : dx > 1 ? 1 : walkDirection;
+    if (nextDir !== walkDirection) {
+      walkDirection = nextDir;
+      sendBuddy('walking', { active: true, direction: walkDirection });
     }
-    if (walkY <= minY || walkY >= maxY) {
-      walkY = Math.max(minY, Math.min(maxY, walkY));
-      walkVy *= -1;
-    }
-    if (bounced) {
-      pauseWalkingUntil = now + 2200;
-      buddy.webContents.send('buddy:event', { event:'reaction', data:{ text:'', mood:'surprise' } });
-    }
+    walkX = Math.max(minX, Math.min(maxX, walkX + (dx / dist) * step));
+    walkY = Math.max(minY, Math.min(maxY, walkY + (dy / dist) * step));
     buddy.setPosition(Math.round(walkX), Math.round(walkY));
   }, 40);
   setInterval(() => {
     if (!buddy || buddy.isDestroyed()) return;
     const c = screen.getCursorScreenPoint(), b = buddy.getBounds();
-    buddy.webContents.send('buddy:event', { event:'cursor', data:{ x:(c.x-b.x-b.width/2)/300, y:(c.y-b.y-b.height/2)/300 } });
+    if (!lastCursor || Math.hypot(c.x - lastCursor.x, c.y - lastCursor.y) > 28) {
+      lastCursor = { x: c.x, y: c.y };
+      cursorStillSince = Date.now();
+    }
+    sendBuddy('cursor', { x: (c.x - b.x - b.width / 2) / 300, y: (c.y - b.y - b.height / 2) / 300 });
   }, 200);
   // Periodic reminders, focus completion, wellness nudges, and personality chatter.
   setInterval(() => {
