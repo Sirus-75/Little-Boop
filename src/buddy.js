@@ -3,7 +3,7 @@ let presses = [], down, dragging = false, bubbleTimer, moodTimer, idleTimer, las
 function paint() { pet.dataset.mood = mood; pet.classList.toggle('walking', walking && mood === 'neutral'); }
 function react(text, expression = 'happy') {
   clearTimeout(moodTimer); clearTimeout(bubbleTimer);
-  mood = expression === 'annoyed' ? 'annoyed' : expression === 'dance' ? 'dance' : expression === 'surprise' ? 'surprise' : 'happy';
+  mood = ['annoyed', 'dance', 'surprise', 'curious'].includes(expression) ? expression : 'happy';
   paint();
   if (text) { bubble.textContent = text; bubble.hidden = false; bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 4200); }
   moodTimer = setTimeout(() => { mood = 'neutral'; paint(); }, 2400);
@@ -30,8 +30,9 @@ pet.addEventListener('pointerup', () => {
   const now = Date.now(); presses = presses.filter(t => now-t<5000); presses.push(now);
   if (now-lastClick<280) { window.buddy.call('open'); lastClick = 0; return; }
   lastClick = now;
-  if (presses.length>=4) react('Hey! Personal space, human!', 'annoyed');
-  else react(['Hi there!','Boop!','That tickles!'][presses.length-1]);
+  if (presses.length>=4) react('Hmph! Personal space, human!', 'annoyed');
+  else if (presses.length===3) react('Hm? What do you want?', 'curious');
+  else react(['Hi there!','Boop!'][presses.length-1]);
 });
 pet.addEventListener('pointercancel', () => { down = null; window.buddy.call('drag-end'); });
 pet.addEventListener('contextmenu', e => { e.preventDefault(); window.buddy.call('open'); });
