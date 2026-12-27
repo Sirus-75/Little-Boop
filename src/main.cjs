@@ -13,7 +13,7 @@ if (process.env.DESKTOP_BUDDY_DATA_DIR) {
 }
 
 let buddy, panel, tray, db, state, drag, quitting = false;
-let walkX, walkDirection = -1, walking = false, pauseWalkingUntil = Date.now() + 1800;
+let walkX, walkY, walkDirection = -1, walkVy = 0, walking = false, pauseWalkingUntil = Date.now() + 1200, nextRoamTurn = Date.now() + 6000;
 const providersList = ['none', 'ollama', 'openai', 'gemini', 'custom'];
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
@@ -128,7 +128,13 @@ async function handle(action, p = {}) {
       const c = screen.getCursorScreenPoint(); buddy.setPosition(c.x - drag.dx, c.y - drag.dy); return true;
     }
     case 'drag-end': {
-      if (buddy && drag) { const b = buddy.getBounds(); state.settings.position = { x: b.x, y: b.y }; save(); }
+      if (buddy && drag) {
+        const b = buddy.getBounds();
+        state.settings.position = { x: b.x, y: b.y };
+        walkX = undefined; walkY = undefined;
+        pauseWalkingUntil = Date.now() + 2500;
+        save();
+      }
       drag = null; return true;
     }
     case 'settings': {
@@ -226,7 +232,7 @@ app.whenReady().then(async () => {
     try {
       const models = await providers.ollamaModels();
       if (models.length) { state.settings.provider = 'ollama'; state.settings.model = models[0]; }
-    } catch { /* Offline mode remains available. */ }
+    } catch {}
   }
   const previousSettings = row ? JSON.parse(row.value).settings || {} : {};
   if (state.settings.motionVersion !== 2 || (row && !previousSettings.motionVersion)) {
@@ -246,45 +252,84 @@ app.whenReady().then(async () => {
   let nextChatter = Date.now() + state.settings.interval * 60000;
   let nextWellness = Date.now() + 45 * 60000;
   let lastWalkTick = Date.now();
+  // Autonomous 2D roaming with random pauses, direction flips, and edge bounces.
   setInterval(() => {
     const now = Date.now(), dt = Math.min(0.08, (now - lastWalkTick) / 1000);
     lastWalkTick = now;
     const active = !!(buddy && !buddy.isDestroyed() && buddy.isVisible() && state.settings.roam && !state.settings.quiet && !drag && now >= pauseWalkingUntil);
     if (active !== walking) {
-      walking = active; walkX = undefined;
+      walking = active; walkX = undefined; walkY = undefined;
       if (buddy && !buddy.isDestroyed()) buddy.webContents.send('buddy:event', { event:'walking', data:{ active:walking, direction:walkDirection } });
     }
     if (!active) return;
     const b = buddy.getBounds(), a = screen.getDisplayMatching(b).workArea;
     if (walkX === undefined) walkX = b.x;
-    const min = a.x + 2, max = Math.max(min, a.x + a.width - b.width - 2);
-    walkX += walkDirection * 58 * dt;
-    if (walkX <= min || walkX >= max) {
-      walkX = Math.max(min, Math.min(max, walkX));
+    if (walkY === undefined) walkY = b.y;
+    if (now >= nextRoamTurn) {
+      nextRoamTurn = now + 4500 + Math.random() * 5500;
+      if (Math.random() < 0.35) {
+        pauseWalkingUntil = now + 1800 + Math.random() * 2000;
+        walkDirection = Math.random() < 0.5 ? -1 : 1;
+        walkVy = (Math.random() - 0.5) * 26;
+        if (Math.random() < 0.4) buddy.webContents.send('buddy:event', { event:'reaction', data:{ text:'', mood:'curious' } });
+        return;
+      }
+      walkDirection = Math.random() < 0.5 ? -1 : 1;
+      walkVy = (Math.random() - 0.5) * 26;
+      buddy.webContents.send('buddy:event', { event:'walking', data:{ active:true, direction:walkDirection } });
+    }
+    const minX = a.x + 2, maxX = Math.max(minX, a.x + a.width - b.width - 2);
+    const minY = a.y + 40, maxY = Math.max(minY, a.y + a.height - b.height - 2);
+    walkX += walkDirection * 74 * dt;
+    walkY += walkVy * dt;
+    let bounced = false;
+    if (walkX <= minX || walkX >= maxX) {
+      walkX = Math.max(minX, Math.min(maxX, walkX));
       walkDirection *= -1;
-      pauseWalkingUntil = now + 3000;
+      bounced = true;
+    }
+    if (walkY <= minY || walkY >= maxY) {
+      walkY = Math.max(minY, Math.min(maxY, walkY));
+      walkVy *= -1;
+    }
+    if (bounced) {
+      pauseWalkingUntil = now + 2200;
       buddy.webContents.send('buddy:event', { event:'reaction', data:{ text:'', mood:'surprise' } });
     }
-    buddy.setPosition(Math.round(walkX), b.y);
+    buddy.setPosition(Math.round(walkX), Math.round(walkY));
   }, 40);
   setInterval(() => {
     if (!buddy || buddy.isDestroyed()) return;
     const c = screen.getCursorScreenPoint(), b = buddy.getBounds();
     buddy.webContents.send('buddy:event', { event:'cursor', data:{ x:(c.x-b.x-b.width/2)/300, y:(c.y-b.y-b.height/2)/300 } });
   }, 200);
+  // Periodic reminders, focus completion, wellness nudges, and personality chatter.
   setInterval(() => {
     const now = Date.now(); let dirty = false;
     if (now >= nextWellness) {
-      if (state.settings.wellness && !state.settings.quiet) notify('Time for a little water and stretch break.');
+      if (state.settings.wellness && !state.settings.quiet) notify('Hey! Drink some water and stretch for a second.');
       nextWellness = now + 45 * 60000;
     }
     for (const r of state.reminders) if (!r.fired && r.due <= now) { r.fired = true; notify(r.text); dirty = true; }
-    if (state.focus && state.focus.end <= now) { state.focus = null; notify('Focus session complete! Time for a break.'); dirty = true; }
+    if (state.focus && state.focus.end <= now) { state.focus = null; notify('Focus session done! Proud of you.'); dirty = true; }
     if (dirty) changed();
     if (now >= nextChatter) {
       if (!state.settings.quiet && state.settings.chatter) {
-        const lines = ['Hey! How’s your day going?', 'A little stretch break?', 'I’m here if you need me!', 'Have you had some water?'];
-        say(lines[Math.floor(Math.random() * lines.length)], 'happy');
+        const pending = state.tasks.filter(t => !t.done);
+        const lines = [
+          { text: 'Psst… still actually working over there?', mood: 'curious' },
+          { text: 'Stop scrolling and poke me instead.', mood: 'annoyed' },
+          { text: 'Just checking in. I live here now.', mood: 'happy' },
+          { text: 'Whoa, don’t forget to blink!', mood: 'surprise' },
+          { text: 'One tiny task at a time. You got this.', mood: 'happy' },
+          { text: 'Hmph. You haven’t booped me in ages.', mood: 'annoyed' }
+        ];
+        if (pending.length) {
+          lines.push({ text: 'Hey! Finish "' + pending[0].text.slice(0, 42) + '"!', mood: 'annoyed' });
+          lines.push({ text: 'You have ' + pending.length + ' task' + (pending.length > 1 ? 's' : '') + ' waiting. Just saying.', mood: 'curious' });
+        }
+        const pick = lines[Math.floor(Math.random() * lines.length)];
+        say(pick.text, pick.mood);
       }
       nextChatter = now + state.settings.interval * 60000;
     }
