@@ -62,18 +62,6 @@ Someone who helps you work, keeps you company, celebrates your wins, and scolds 
 
 ---
 
-## 🚀 Run From Source
-
-Install Node.js 22 or newer, then run these commands from the project folder:
-
-```powershell
-npm ci
-npm test
-npm start
-```
-
-Double-click the bear to open the dashboard. Drag to reposition it, click to interact, or use its system tray menu to show, hide, and quit. Settings include quiet mode, size, color, optional roaming, wellness reminders, and Windows startup.
-
 ## 📦 Build Windows Executables
 
 ```powershell
@@ -93,6 +81,7 @@ Offline commands include:
 - `remind me in 20 minutes to ...`
 - `start focus 25`
 - `open [shortcut name]` (for shortcuts you have added)
+- `sorry`, `give snack`, `pat`, `dance`, `mood?`
 
 ## 🔒 Local Data & Privacy
 
@@ -108,15 +97,23 @@ The renderer runs with context isolation and a sandbox. The main process handles
 
 ## 🚧 Development Status
 
-Mochi is currently under development.
+Mochi is actively under development (**v1.2.0**).
 
-Planned improvements include:
-- More character expressions and animations.
-- Smarter AI interactions.
-- Context-aware assistance.
-- Personalized moods and personality.
-- Desktop activity awareness.
-- Customizable characters and appearances.
+**Built so far:**
+- ✅ Floating animated chibi bear hoodie character with headphones, diamond emblem, and bean-pad paws.
+- ✅ 10+ expressions & mood FX (`happy`, `dance`, `annoyed`, `sulk`, `cry`, `hide`, `peek`, `curious`, `surprise`, `sleeping`).
+- ✅ Persistent mood engine (`affection`, `patience`, `energy`) saved in SQLite — Mochi stays mad, sulky, or crying until cheered up!
+- ✅ Interactive **Mood & Care** studio (`Pat head`, `Give snack`, `Apologize`, `Dance`, `Nap`).
+- ✅ Natural always-on 2D roaming with leaning waddle, cursor peeking, and drag-escape mischief.
+- ✅ Non-repeating, time-of-day and task-aware playful chatter.
+- ✅ Streaming AI chat (Ollama with `keep_alive` pre-warm, OpenAI, Google Gemini, and custom endpoints) that adapts to Mochi's live mood.
+- ✅ Local tasks, reminders, focus timer, shortcuts, and encrypted API keys.
+
+**Planned next:**
+- 🔜 Desktop activity awareness (detecting procrastination vs. active work).
+- 🔜 More customizable characters, outfits, and accessories.
+- 🔜 Deeper long-term memory and smarter context-aware suggestions.
+- 🔜 Sound effects and richer idle animations.
 
 ---
 
