@@ -1,0 +1,277 @@
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, shell, dialog, Notification, safeStorage } = require('electron');
+const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
+const fs = require('node:fs');
+const { defaults, parseCommand, makeItem, trimHistory, validateEndpoint } = require('./core.cjs');
+const providers = require('./providers.cjs');
+
+let buddy, panel, tray, db, state, drag, quitting = false;
+let walkX, walkDirection = -1, walking = false, pauseWalkingUntil = Date.now() + 1800;
+const providersList = ['none', 'ollama', 'openai', 'gemini', 'custom'];
+const lock = app.requestSingleInstanceLock();
+if (!lock) app.quit();
+app.on('second-instance', () => { if (buddy) buddy.show(); openPanel(); });
+function save() {
+  trimHistory(state);
+  db.prepare('INSERT OR REPLACE INTO app_state (id, value) VALUES (1, ?)').run(JSON.stringify(state));
+}
+function broadcast(event, data) {
+  for (const w of [buddy, panel]) if (w && !w.isDestroyed()) w.webContents.send('buddy:event', { event, data });
+}
+function changed() { save(); broadcast('state', publicState()); }
+function publicState() {
+  const { secrets, ...rest } = state;
+  return { ...rest, keyPresent: !!secrets[state.settings.provider] };
+}
+function say(text, mood = 'happy') { pauseWalkingUntil = Date.now() + 3500; broadcast('reaction', { text, mood }); }
+function notify(text) {
+  say(text, 'happy');
+  if (Notification.isSupported()) new Notification({ title: state.settings.name, body: text }).show();
+}
+function trayImage() {
+  const pixels = Buffer.alloc(32 * 32 * 4);
+  const circle = (x,y,cx,cy,r) => (x-cx)**2 + (y-cy)**2 <= r*r;
+  for (let y=0;y<32;y++) for (let x=0;x<32;x++) {
+    let c = null;
+    if (circle(x,y,7,8,6) || circle(x,y,25,8,6)) c = [184,131,88];
+    if (circle(x,y,16,18,13)) c = [219,167,115];
+    if (circle(x,y,11,16,2) || circle(x,y,21,16,2)) c = [57,43,48];
+    if ((x-16)**2/25 + (y-22)**2/16 <= 1) c = [246,213,168];
+    if (circle(x,y,16,20,2)) c = [57,43,48];
+    if (c) { const i=(y*32+x)*4; pixels[i]=c[2]; pixels[i+1]=c[1]; pixels[i+2]=c[0]; pixels[i+3]=255; }
+  }
+  return nativeImage.createFromBitmap(pixels, { width:32, height:32 });
+}
+function openPanel() {
+  if (!state || quitting) return;
+  if (panel && !panel.isDestroyed()) { panel.show(); panel.focus(); return; }
+  panel = new BrowserWindow({ width: 920, height: 720, minWidth: 680, minHeight: 500, title: 'Desktop Buddy', backgroundColor: '#f7f2ea',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  panel.loadFile(path.join(__dirname, 'panel.html'));
+  panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  panel.on('closed', () => { panel = null; });
+}
+function createBuddy() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const size = Math.round(210 * state.settings.size);
+  let pos = state.settings.position || { x: area.x + area.width - size - 24, y: area.y + area.height - size - 12 };
+  if (!screen.getAllDisplays().some(d => pos.x >= d.bounds.x - size / 2 && pos.x < d.bounds.x + d.bounds.width && pos.y >= d.bounds.y && pos.y < d.bounds.y + d.bounds.height)) {
+    pos = { x: area.x + area.width - size - 24, y: area.y + area.height - size - 12 };
+  }
+  buddy = new BrowserWindow({ width: size, height: size, x: pos.x, y: pos.y, transparent: true, frame: false,
+    resizable: false, skipTaskbar: true, alwaysOnTop: state.settings.top, hasShadow: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  buddy.loadFile(path.join(__dirname, 'buddy.html'));
+  buddy.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  buddy.on('closed', () => { buddy = null; });
+}
+function menu() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open companion dashboard', click: openPanel },
+    { label: 'Show / hide companion', click: () => buddy?.isVisible() ? buddy.hide() : buddy?.show() },
+    { label: 'Hood up', type: 'checkbox', checked: state.settings.hoodUp, click: i => {
+      state.settings.hoodUp = i.checked; broadcast('hood', i.checked); changed(); menu();
+    } },
+    { label: 'Quiet mode', type: 'checkbox', checked: state.settings.quiet, click: i => { state.settings.quiet = i.checked; changed(); menu(); } },
+    { type: 'separator' }, { label: 'Quit Desktop Buddy', click: () => app.quit() }
+  ]));
+}
+function secretFor(provider) {
+  const value = state.secrets[provider];
+  if (!value) return '';
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows credential protection is unavailable.');
+  return safeStorage.decryptString(Buffer.from(value, 'base64'));
+}
+function textValue(value) {
+  const text = String(value || '').trim().slice(0, 2000);
+  if (!text) throw new Error('Please enter some text.');
+  return text;
+}
+function addCommand(cmd) {
+  if (cmd.type === 'task') { state.tasks.push(makeItem(cmd.text, { done: false })); return 'Task added!'; }
+  if (cmd.type === 'reminder') { state.reminders.push(makeItem(cmd.text, { due: cmd.due, fired: false })); return 'Reminder scheduled!'; }
+  if (cmd.type === 'focus') { state.focus = { end: Date.now() + cmd.minutes * 60000, minutes: cmd.minutes }; return 'Focus timer started!'; }
+}
+async function handle(action, p = {}) {
+  switch (action) {
+    case 'state': return publicState();
+    case 'open': openPanel(); return true;
+    case 'react': say('', p.mood === 'annoyed' ? 'annoyed' : 'happy'); return true;
+    case 'drag-start': {
+      if (!buddy) return;
+      pauseWalkingUntil = Date.now() + 8000;
+      const c = screen.getCursorScreenPoint(), b = buddy.getBounds();
+      drag = { dx: c.x - b.x, dy: c.y - b.y }; return true;
+    }
+    case 'drag-move': {
+      if (!buddy || !drag) return;
+      const c = screen.getCursorScreenPoint(); buddy.setPosition(c.x - drag.dx, c.y - drag.dy); return true;
+    }
+    case 'drag-end': {
+      if (buddy && drag) { const b = buddy.getBounds(); state.settings.position = { x: b.x, y: b.y }; save(); }
+      drag = null; return true;
+    }
+    case 'settings': {
+      const s = state.settings;
+      if (typeof p.name === 'string') s.name = p.name.trim().slice(0, 32) || 'Mochi';
+      for (const key of ['top', 'quiet', 'chatter', 'startup', 'roam', 'wellness', 'hoodUp']) if (typeof p[key] === 'boolean') s[key] = p[key];
+      if (['honey','mint','lilac'].includes(p.skin)) s.skin = p.skin;
+      if (p.size != null) s.size = Math.max(0.75, Math.min(1.5, Number(p.size) || 1));
+      if (p.interval != null) s.interval = Math.max(5, Math.min(120, Number(p.interval) || 15));
+      if (p.retention != null) s.retention = Math.max(20, Math.min(2000, Number(p.retention) || 500));
+      if (providersList.includes(p.provider)) s.provider = p.provider;
+      if (typeof p.model === 'string') s.model = p.model.trim().slice(0, 150);
+      if (typeof p.endpoint === 'string') s.endpoint = p.endpoint ? validateEndpoint(p.endpoint) : '';
+      if (typeof p.key === 'string' && p.key.trim() && s.provider !== 'none' && s.provider !== 'ollama') {
+        if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows credential protection is unavailable.');
+        state.secrets[s.provider] = safeStorage.encryptString(p.key.trim()).toString('base64');
+      }
+      if (p.clearKey) delete state.secrets[s.provider];
+      if (buddy) { buddy.setAlwaysOnTop(s.top); const n = Math.round(210 * s.size); buddy.setSize(n, n); }
+      broadcast('appearance', s.skin);
+      broadcast('hood', s.hoodUp);
+      if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: s.startup });
+      changed(); menu(); return publicState();
+    }
+    case 'ollama': try { return { running: true, models: await providers.ollamaModels() }; } catch { return { running: false, models: [] }; }
+    case 'test-provider': {
+      if (state.settings.provider === 'none') throw new Error('Choose and save an AI provider first.');
+      await providers.chat(state.settings, secretFor(state.settings.provider), [{ role:'user', content:'Reply with OK.' }], []);
+      return true;
+    }
+    case 'install-ollama': await shell.openExternal('https://ollama.com/download/windows'); return true;
+    case 'task-add': state.tasks.push(makeItem(textValue(p.text), { done: false })); break;
+    case 'task-toggle': { const t = state.tasks.find(x => x.id === p.id); if (t) { t.done = !t.done; if (t.done) say('You did it! Victory dance!', 'dance'); } break; }
+    case 'task-delete': state.tasks = state.tasks.filter(x => x.id !== p.id); break;
+    case 'reminder-add': {
+      const due = Number(p.due); if (!Number.isFinite(due) || due <= Date.now()) throw new Error('Choose a future time.');
+      state.reminders.push(makeItem(textValue(p.text), { due, fired: false })); break;
+    }
+    case 'reminder-delete': state.reminders = state.reminders.filter(x => x.id !== p.id); break;
+    case 'focus': {
+      const minutes = Math.round(Number(p.minutes)); if (!(minutes >= 1 && minutes <= 180)) throw new Error('Choose 1–180 minutes.');
+      state.focus = { end: Date.now() + minutes * 60000, minutes }; break;
+    }
+    case 'focus-stop': state.focus = null; break;
+    case 'memory-add': state.memories.push(makeItem(textValue(p.text))); break;
+    case 'memory-delete': state.memories = state.memories.filter(x => x.id !== p.id); break;
+    case 'history-clear': state.messages = []; break;
+    case 'shortcut-file': {
+      const r = await dialog.showOpenDialog(panel, { properties: ['openFile', 'openDirectory'], title: 'Choose an app or folder to open' });
+      if (!r.canceled) state.shortcuts.push(makeItem(path.basename(r.filePaths[0]), { target: r.filePaths[0], kind: 'path' })); break;
+    }
+    case 'shortcut-url': {
+      const u = new URL(p.url); if (!['https:', 'http:'].includes(u.protocol)) throw new Error('Use a web URL.');
+      state.shortcuts.push(makeItem(textValue(p.text || u.hostname), { target: u.href, kind: 'url' })); break;
+    }
+    case 'shortcut-open': {
+      const item = state.shortcuts.find(x => x.id === p.id); if (!item) throw new Error('Shortcut not found.');
+      if (item.kind === 'url') await shell.openExternal(item.target);
+      else { const err = await shell.openPath(item.target); if (err) throw new Error(err); } return true;
+    }
+    case 'shortcut-delete': state.shortcuts = state.shortcuts.filter(x => x.id !== p.id); break;
+    case 'chat': {
+      const content = textValue(p.text), cmd = parseCommand(content);
+      state.messages.push({ role: 'user', content, time: Date.now() });
+      let answer;
+      if (cmd?.type === 'shortcut') {
+        const entry = state.shortcuts.find(x => x.text.toLowerCase() === cmd.name.toLowerCase());
+        if (entry) {
+          if (entry.kind === 'url') await shell.openExternal(entry.target);
+          else { const err = await shell.openPath(entry.target); if (err) throw new Error(err); }
+          answer = 'Opening ' + entry.text + '!';
+        } else answer = 'I couldn’t find that shortcut. Add it in the Shortcuts section first.';
+      }
+      else if (cmd) answer = addCommand(cmd);
+      else if (state.settings.provider === 'none') answer = 'I’m in offline mode! Try “add task …”, “remind me in 20 minutes to …”, or “start focus 25”. Enable AI in Settings to chat freely.';
+      else {
+        try { answer = await providers.chat(state.settings, secretFor(state.settings.provider), state.messages, state.memories); }
+        catch (e) { state.messages.pop(); save(); throw new Error('AI connection failed. ' + e.message); }
+      }
+      state.messages.push({ role: 'assistant', content: answer, time: Date.now() }); changed(); return publicState();
+    }
+    default: throw new Error('Unknown action.');
+  }
+  changed(); return publicState();
+}
+app.whenReady().then(async () => {
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  db = new DatabaseSync(path.join(app.getPath('userData'), 'buddy.db'));
+  db.exec('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY, value TEXT NOT NULL)');
+  const row = db.prepare('SELECT value FROM app_state WHERE id = 1').get();
+  const initial = defaults();
+  if (row) {
+    const stored = JSON.parse(row.value);
+    state = { ...initial, ...stored, settings: { ...initial.settings, ...stored.settings } };
+  } else {
+    state = initial;
+    try {
+      const models = await providers.ollamaModels();
+      if (models.length) { state.settings.provider = 'ollama'; state.settings.model = models[0]; }
+    } catch { /* Offline mode remains available. */ }
+  }
+  const previousSettings = row ? JSON.parse(row.value).settings || {} : {};
+  if (state.settings.motionVersion !== 2 || (row && !previousSettings.motionVersion)) {
+    state.settings.roam = true;
+    state.settings.motionVersion = 2;
+  }
+  if (state.settings.designVersion !== 3 || (row && !previousSettings.designVersion)) {
+    state.settings.skin = 'lilac'; state.settings.hoodUp = true; state.settings.designVersion = 3;
+  }
+  save(); createBuddy();
+  tray = new Tray(trayImage()); tray.setToolTip('Desktop Buddy'); tray.on('double-click', openPanel); menu();
+  ipcMain.handle('buddy:invoke', async (event, action, payload) => {
+    if (![buddy?.webContents.id, panel?.webContents.id].includes(event.sender.id)) throw new Error('Unauthorized window.');
+    return handle(action, payload);
+  });
+  if (!row) openPanel();
+  let nextChatter = Date.now() + state.settings.interval * 60000;
+  let nextWellness = Date.now() + 45 * 60000;
+  let lastWalkTick = Date.now();
+  setInterval(() => {
+    const now = Date.now(), dt = Math.min(0.08, (now - lastWalkTick) / 1000);
+    lastWalkTick = now;
+    const active = !!(buddy && !buddy.isDestroyed() && buddy.isVisible() && state.settings.roam && !state.settings.quiet && !drag && now >= pauseWalkingUntil);
+    if (active !== walking) {
+      walking = active; walkX = undefined;
+      if (buddy && !buddy.isDestroyed()) buddy.webContents.send('buddy:event', { event:'walking', data:{ active:walking, direction:walkDirection } });
+    }
+    if (!active) return;
+    const b = buddy.getBounds(), a = screen.getDisplayMatching(b).workArea;
+    if (walkX === undefined) walkX = b.x;
+    const min = a.x + 2, max = Math.max(min, a.x + a.width - b.width - 2);
+    walkX += walkDirection * 58 * dt;
+    if (walkX <= min || walkX >= max) {
+      walkX = Math.max(min, Math.min(max, walkX));
+      walkDirection *= -1;
+      pauseWalkingUntil = now + 3000;
+      buddy.webContents.send('buddy:event', { event:'reaction', data:{ text:'', mood:'surprise' } });
+    }
+    buddy.setPosition(Math.round(walkX), b.y);
+  }, 40);
+  setInterval(() => {
+    if (!buddy || buddy.isDestroyed()) return;
+    const c = screen.getCursorScreenPoint(), b = buddy.getBounds();
+    buddy.webContents.send('buddy:event', { event:'cursor', data:{ x:(c.x-b.x-b.width/2)/300, y:(c.y-b.y-b.height/2)/300 } });
+  }, 200);
+  setInterval(() => {
+    const now = Date.now(); let dirty = false;
+    if (now >= nextWellness) {
+      if (state.settings.wellness && !state.settings.quiet) notify('Time for a little water and stretch break.');
+      nextWellness = now + 45 * 60000;
+    }
+    for (const r of state.reminders) if (!r.fired && r.due <= now) { r.fired = true; notify(r.text); dirty = true; }
+    if (state.focus && state.focus.end <= now) { state.focus = null; notify('Focus session complete! Time for a break.'); dirty = true; }
+    if (dirty) changed();
+    if (now >= nextChatter) {
+      if (!state.settings.quiet && state.settings.chatter) {
+        const lines = ['Hey! How’s your day going?', 'A little stretch break?', 'I’m here if you need me!', 'Have you had some water?'];
+        say(lines[Math.floor(Math.random() * lines.length)], 'happy');
+      }
+      nextChatter = now + state.settings.interval * 60000;
+    }
+  }, 5000);
+});
+app.on('window-all-closed', () => { if (!quitting && !buddy) app.quit(); });
+app.on('before-quit', () => { quitting = true; if (db) { save(); db.close(); db = null; } });
