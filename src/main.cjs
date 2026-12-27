@@ -13,9 +13,21 @@ if (process.env.DESKTOP_BUDDY_DATA_DIR) {
 }
 
 let buddy, panel, tray, db, state, drag, quitting = false;
-let walkX, walkY, walkDirection = -1, walking = false, pauseWalkingUntil = Date.now() + 900;
-let roamTarget = null, roamMode = 'wander', roamSpeed = 115, nextCursorVisit = Date.now() + 28000;
+let walkX, walkY, walkDirection = -1, walking = false, pauseWalkingUntil = Date.now() + 2600;
+let roamTarget = null, roamMode = 'wander', roamSpeed = 76, nextCursorVisit = Date.now() + 38000;
 let lastCursor = null, cursorStillSince = Date.now(), dragEscapeCount = 0;
+const recentSpoken = [];
+function pickFreshLine(pool) {
+  const fresh = pool.filter(item => {
+    const key = typeof item === 'string' ? item : item.text;
+    return !recentSpoken.includes(key);
+  });
+  const list = fresh.length ? fresh : pool;
+  const pick = list[Math.floor(Math.random() * list.length)];
+  recentSpoken.push(typeof pick === 'string' ? pick : pick.text);
+  if (recentSpoken.length > 10) recentSpoken.shift();
+  return pick;
+}
 const providersList = ['none', 'ollama', 'openai', 'gemini', 'custom'];
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
@@ -44,12 +56,13 @@ function workBounds() {
 }
 function pickRandomTarget() {
   const { b, minX, maxX, minY, maxY } = workBounds();
-  for (let i = 0; i < 6; i++) {
-    const x = minX + Math.random() * (maxX - minX);
-    const y = minY + Math.random() * (maxY - minY);
-    if (Math.hypot(x - b.x, y - b.y) > 220) return { x, y };
-  }
-  return { x: minX + Math.random() * (maxX - minX), y: minY + Math.random() * (maxY - minY) };
+  // Prefer short, natural strolls (mostly lower half of screen) instead of nonstop edge-to-edge sprinting.
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 110 + Math.random() * 210;
+  const lowerMinY = minY + (maxY - minY) * 0.45;
+  const x = Math.max(minX, Math.min(maxX, b.x + Math.cos(angle) * dist));
+  const y = Math.max(lowerMinY, Math.min(maxY, b.y + Math.sin(angle) * dist * 0.55));
+  return { x, y };
 }
 function pickCornerTarget() {
   const { minX, maxX, minY, maxY } = workBounds();
@@ -174,8 +187,8 @@ async function handle(action, p = {}) {
           roamSpeed = 190;
           pauseWalkingUntil = Date.now() + 750;
           setTimeout(() => {
-            const lines = ['Nope! I like THIS spot better!', 'Hmph! Catch me if you can!', 'You can’t tell me where to sit!'];
-            say(lines[Math.floor(Math.random() * lines.length)], 'annoyed', 2800);
+            const line = pickFreshLine(['Nope! I like THIS spot better!', 'Hmph! Catch me if you can!', 'You can’t tell me where to sit!', 'Not staying there, sorry not sorry.']);
+            say(line, 'annoyed', 3200);
           }, 800);
         } else {
           pauseWalkingUntil = Date.now() + 1800;
@@ -365,7 +378,7 @@ app.whenReady().then(async () => {
     if (!roamTarget) {
       roamTarget = pickRandomTarget();
       roamMode = 'wander';
-      roamSpeed = 105 + Math.random() * 35;
+      roamSpeed = 68 + Math.random() * 20;
     }
 
     const dx = roamTarget.x - walkX, dy = roamTarget.y - walkY;
@@ -375,20 +388,21 @@ app.whenReady().then(async () => {
       roamTarget = null;
       roamMode = 'wander';
       if (arrivedMode === 'hide') {
-        pauseWalkingUntil = now + 5200;
-        sendBuddy('reaction', { text: 'Hmph… I’m hiding here.', mood: 'hide', duration: 5000 });
+        pauseWalkingUntil = now + 7500;
+        sendBuddy('reaction', { text: pickFreshLine(['Hmph… I’m hiding here.', 'Don’t look at me. Sulking.', 'Leaving me in the corner, huh?']), mood: 'hide', duration: 6800 });
       } else if (arrivedMode === 'peek') {
-        pauseWalkingUntil = now + 5500;
-        const lines = ['Ooo, what are you typing?', 'I’m watching… don’t procrastinate!', 'Wait, let me see what you’re making!'];
-        sendBuddy('reaction', { text: lines[Math.floor(Math.random() * lines.length)], mood: 'peek', duration: 5200 });
+        pauseWalkingUntil = now + 7500;
+        const line = pickFreshLine(['Ooo, what are you typing?', 'I’m watching… don’t procrastinate!', 'Wait, let me see what you’re making!', 'Ooh, looks fancy. Keep going!']);
+        sendBuddy('reaction', { text: line, mood: 'peek', duration: 6500 });
       } else if (arrivedMode === 'escape') {
-        pauseWalkingUntil = now + 2600;
-        sendBuddy('reaction', { text: '', mood: 'sulk', duration: 2500 });
-      } else if (Math.random() < 0.4) {
-        pauseWalkingUntil = now + 1800 + Math.random() * 2200;
-        sendBuddy('reaction', { text: '', mood: Math.random() < 0.5 ? 'curious' : 'sulk', duration: 2000 });
+        pauseWalkingUntil = now + 5200;
+        sendBuddy('reaction', { text: '', mood: 'sulk', duration: 4800 });
       } else {
-        pauseWalkingUntil = now + 700 + Math.random() * 900;
+        // Natural rest between short strolls with varied expressive faces.
+        pauseWalkingUntil = now + 6000 + Math.random() * 8000;
+        const idleMoods = ['sulk', 'curious', 'annoyed', 'happy', 'peek', 'surprise', 'sulk'];
+        const m = idleMoods[Math.floor(Math.random() * idleMoods.length)];
+        sendBuddy('reaction', { text: '', mood: m, duration: 3600 + Math.random() * 2200 });
       }
       return;
     }
@@ -425,20 +439,31 @@ app.whenReady().then(async () => {
     if (now >= nextChatter) {
       if (!state.settings.quiet && state.settings.chatter) {
         const pending = state.tasks.filter(t => !t.done);
+        const hour = new Date().getHours();
         const lines = [
           { text: 'Psst… still actually working over there?', mood: 'curious' },
           { text: 'Stop scrolling and poke me instead.', mood: 'annoyed' },
           { text: 'Just checking in. I live here now.', mood: 'happy' },
           { text: 'Whoa, don’t forget to blink!', mood: 'surprise' },
           { text: 'One tiny task at a time. You got this.', mood: 'happy' },
-          { text: 'Hmph. You haven’t booped me in ages.', mood: 'annoyed' }
+          { text: 'Hmph. You haven’t booped me in ages.', mood: 'annoyed' },
+          { text: 'Are we being productive or just opening tabs?', mood: 'sulk' },
+          { text: 'Okay, I’m bored. Say hi to me.', mood: 'sulk' },
+          { text: 'Plot twist: I’m the supervisor now.', mood: 'curious' },
+          { text: 'You’re doing better than you think!', mood: 'happy' },
+          { text: 'Hey! Sit up straight, tiny human.', mood: 'annoyed' }
         ];
+        if (hour < 12) lines.push({ text: 'Morning! Ready to actually finish something today?', mood: 'happy' });
+        else if (hour >= 22 || hour < 5) lines.push({ text: 'It’s getting late… don’t blame me if I yawn.', mood: 'sulk' });
+        else if (hour >= 17) lines.push({ text: 'Evening check-in: water, posture, one last win.', mood: 'curious' });
+        if (state.focus) lines.push({ text: 'Shh… focus mode! Keep going, I’m guarding the screen.', mood: 'peek' });
         if (pending.length) {
-          lines.push({ text: 'Hey! Finish "' + pending[0].text.slice(0, 42) + '"!', mood: 'annoyed' });
-          lines.push({ text: 'You have ' + pending.length + ' task' + (pending.length > 1 ? 's' : '') + ' waiting. Just saying.', mood: 'curious' });
+          const task = pending[Math.floor(Math.random() * pending.length)];
+          lines.push({ text: 'Hey! Finish "' + task.text.slice(0, 42) + '"!', mood: 'annoyed' });
+          lines.push({ text: pending.length + ' task' + (pending.length > 1 ? 's' : '') + ' waiting. Just saying.', mood: 'sulk' });
         }
-        const pick = lines[Math.floor(Math.random() * lines.length)];
-        say(pick.text, pick.mood);
+        const pick = pickFreshLine(lines);
+        say(pick.text, pick.mood, 4200);
       }
       nextChatter = now + state.settings.interval * 60000;
     }
