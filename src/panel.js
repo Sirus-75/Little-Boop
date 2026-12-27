@@ -25,12 +25,12 @@ function render() {
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   if (page === 'home') {
     const pending = state.tasks.filter(t => !t.done).length;
-    main.innerHTML = header('Your companion', 'A little company for your working day.') +
-      '<section class="card hero"><div><span class="pill">Ready to play</span><h2>Hi, I’m ' + esc(state.settings.name) + '!</h2><p>Click me to interact. Double-click to open this dashboard.</p><button class="primary" data-go="chat">Start chatting</button></div><div class="hero-art" aria-hidden="true">🧸</div></section>' +
-      '<div class="grid"><section class="card"><div class="stat">' + pending + '</div><div>Tasks remaining</div><button data-go="tasks">View tasks</button></section>' +
+    main.innerHTML = header('Hey, I’m ' + esc(state.settings.name) + '!', 'Always on your screen — helping, watching, and occasionally being a tiny menace.') +
+      '<section class="card hero"><div><span class="pill">Mood: mischievous</span><h2>Tiny companion, big attitude.</h2><p>Poke me to react, double-click to open this studio, or try dragging me (no promises I’ll stay put).</p><button class="primary" data-go="chat">Talk to ' + esc(state.settings.name) + '</button></div><div class="hero-art" aria-hidden="true">🧸</div></section>' +
+      '<div class="grid"><section class="card"><div class="stat">' + pending + '</div><div>Tasks waiting</div><button data-go="tasks">View tasks</button></section>' +
       '<section class="card"><div class="stat">' + state.reminders.filter(r => !r.fired).length + '</div><div>Upcoming reminders</div><button data-go="tasks">View reminders</button></section>' +
-      '<section class="card"><div class="stat">◷</div><div>Focus timer</div><button data-go="focus">Open timer</button></section></div>' +
-      '<section class="card"><h2>Connection</h2><p><span class="dot"></span> ' + esc(providerName()) + '</p><p class="muted">Ollama ' + (ollama.running ? 'is running locally.' : 'was not detected on the default port.') + '</p><button data-go="settings">Configure AI</button></section>';
+      '<section class="card"><div class="stat">◷</div><div>Focus session</div><button data-go="focus">Open timer</button></section></div>' +
+      '<section class="card"><h2>AI Brain</h2><p><span class="dot"></span> ' + esc(providerName()) + '</p><p class="muted">Ollama ' + (ollama.running ? 'is running locally (kept warm for fast replies).' : 'was not detected on the default port.') + '</p><button data-go="settings">Configure AI</button></section>';
   } else if (page === 'chat') {
     main.innerHTML = header('Chat with ' + esc(state.settings.name), esc(providerName()) + ' · Local conversation history') +
       '<section class="card"><div class="chat-log" id="chat-log">' +
@@ -56,14 +56,14 @@ function render() {
       list(state.shortcuts, s => item(esc(s.text), '<button class="small" data-action="shortcut-open" data-id="' + esc(s.id) + '">Open</button>' + del('shortcut-delete', s.id)), 'No shortcuts yet.') + '</section>';
   } else if (page === 'settings') {
     const s = state.settings;
-    main.innerHTML = header('Settings', 'Make your buddy feel at home.') +
-      '<form id="settings-form"><section class="card"><h2>Companion</h2><label for="name">Name</label><input id="name" maxlength="32" value="' + esc(s.name) + '">' +
+    main.innerHTML = header('Settings', 'Customize ' + esc(s.name) + '’s look, vibe, and AI brain.') +
+      '<form id="settings-form"><section class="card"><h2>' + esc(s.name) + '</h2><label for="name">Name</label><input id="name" maxlength="32" value="' + esc(s.name) + '">' +
       '<label for="size">Size</label><select id="size">' + [0.75,1,1.25,1.5].map(n => '<option value="' + n + '" ' + (s.size === n ? 'selected' : '') + '>' + Math.round(n*100) + '%</option>').join('') + '</select>' +
-      '<label for="skin">Color</label><select id="skin">' + ['honey','mint','lilac'].map(v => '<option ' + (s.skin === v ? 'selected' : '') + ' value="' + v + '">' + v + '</option>').join('') + '</select>' +
-      ['hoodUp','top','quiet','chatter','startup','wellness'].map((k,i) => '<label class="check"><input type="checkbox" id="' + k + '" ' + (s[k] ? 'checked' : '') + '> ' + ['Hood up','Always on top','Quiet mode (silence popups)','Occasional playful comments','Start with Windows','Water and stretch reminders'][i] + '</label>').join('') +
-      '<label class="check"><input type="checkbox" id="roam" checked disabled> Walk around the screen (always on)</label>' +
-      '<label for="interval">Comment interval (minutes)</label><input id="interval" type="number" min="5" max="120" value="' + s.interval + '"></section>' +
-      '<section class="card"><h2>AI provider</h2><p class="muted">Ollama ' + (ollama.running ? 'is running' : 'was not detected') + '. Cloud providers may charge for usage.</p>' +
+      '<label for="skin">Hoodie color</label><select id="skin">' + [['lilac','Lavender (classic)'],['mint','Mint'],['honey','Honey']].map(([v,lbl]) => '<option ' + (s.skin === v ? 'selected' : '') + ' value="' + v + '">' + lbl + '</option>').join('') + '</select>' +
+      ['hoodUp','top','quiet','chatter','startup','wellness'].map((k,i) => '<label class="check"><input type="checkbox" id="' + k + '" ' + (s[k] ? 'checked' : '') + '> ' + ['Hood up','Always on top','Quiet mode (silence popups)','Playful interruptions & comments','Start with Windows','Water and stretch reminders'][i] + '</label>').join('') +
+      '<label class="check"><input type="checkbox" id="roam" checked disabled> Roam around the screen & peek (always on)</label>' +
+      '<label for="interval">Interruption interval (minutes)</label><input id="interval" type="number" min="5" max="120" value="' + s.interval + '"></section>' +
+      '<section class="card"><h2>AI Brain</h2><p class="muted">Ollama ' + (ollama.running ? 'is running (streaming + keep_alive enabled)' : 'was not detected') + '. Cloud providers also stream replies live.</p>' +
       '<div class="row"><button type="button" data-action="refresh-ollama">Detect Ollama</button><button type="button" data-action="install-ollama">Install Ollama ↗</button></div>' +
       '<label for="provider">Provider</label><select id="provider">' + [['none','No AI'],['ollama','Ollama'],['openai','OpenAI'],['gemini','Google Gemini'],['custom','OpenAI-compatible endpoint']].map(([v,n]) => '<option value="' + v + '" ' + (s.provider === v ? 'selected' : '') + '>' + n + '</option>').join('') + '</select>' +
       '<div id="provider-fields"></div></section>' +

@@ -86,7 +86,7 @@ function trayImage() {
 function openPanel() {
   if (!state || quitting) return;
   if (panel && !panel.isDestroyed()) { panel.show(); panel.focus(); return; }
-  panel = new BrowserWindow({ width: 920, height: 720, minWidth: 680, minHeight: 500, title: 'Desktop Buddy', backgroundColor: '#f7f2ea',
+  panel = new BrowserWindow({ width: 920, height: 720, minWidth: 680, minHeight: 500, title: 'Mochi', backgroundColor: '#f5f2fc',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   panel.loadFile(path.join(__dirname, 'panel.html'));
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -95,7 +95,7 @@ function openPanel() {
 }
 function createBuddy() {
   const area = screen.getPrimaryDisplay().workArea;
-  const size = Math.round(210 * state.settings.size);
+  const size = Math.round(172 * state.settings.size);
   let pos = state.settings.position || { x: area.x + area.width - size - 24, y: area.y + area.height - size - 12 };
   if (!screen.getAllDisplays().some(d => pos.x >= d.bounds.x - size / 2 && pos.x < d.bounds.x + d.bounds.width && pos.y >= d.bounds.y && pos.y < d.bounds.y + d.bounds.height)) {
     pos = { x: area.x + area.width - size - 24, y: area.y + area.height - size - 12 };
@@ -111,13 +111,13 @@ function createBuddy() {
 function menu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open companion dashboard', click: openPanel },
-    { label: 'Show / hide companion', click: () => buddy?.isVisible() ? buddy.hide() : buddy?.show() },
+    { label: 'Open Mochi dashboard', click: openPanel },
+    { label: 'Show / hide Mochi', click: () => buddy?.isVisible() ? buddy.hide() : buddy?.show() },
     { label: 'Hood up', type: 'checkbox', checked: state.settings.hoodUp, click: i => {
       state.settings.hoodUp = i.checked; broadcast('hood', i.checked); changed(); menu();
     } },
-    { label: 'Quiet mode', type: 'checkbox', checked: state.settings.quiet, click: i => { state.settings.quiet = i.checked; changed(); menu(); } },
-    { type: 'separator' }, { label: 'Quit Desktop Buddy', click: () => app.quit() }
+    { label: 'Quiet mode (silence popups)', type: 'checkbox', checked: state.settings.quiet, click: i => { state.settings.quiet = i.checked; changed(); menu(); } },
+    { type: 'separator' }, { label: 'Quit Mochi', click: () => app.quit() }
   ]));
 }
 function secretFor(provider) {
@@ -222,7 +222,7 @@ async function handle(action, p = {}) {
         state.secrets[s.provider] = safeStorage.encryptString(p.key.trim()).toString('base64');
       }
       if (p.clearKey) delete state.secrets[s.provider];
-      if (buddy) { buddy.setAlwaysOnTop(s.top); const n = Math.round(210 * s.size); buddy.setSize(n, n); }
+      if (buddy) { buddy.setAlwaysOnTop(s.top); const n = Math.round(172 * s.size); buddy.setSize(n, n); }
       broadcast('appearance', s.skin);
       broadcast('hood', s.hoodUp);
       if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: s.startup });
@@ -325,7 +325,7 @@ app.whenReady().then(async () => {
   }
   save(); createBuddy();
   if (state.settings.provider === 'ollama' && state.settings.model) providers.warmOllama(state.settings.model);
-  tray = new Tray(trayImage()); tray.setToolTip('Desktop Buddy'); tray.on('double-click', openPanel); menu();
+  tray = new Tray(trayImage()); tray.setToolTip('Mochi'); tray.on('double-click', openPanel); menu();
   ipcMain.handle('buddy:invoke', async (event, action, payload) => {
     if (![buddy?.webContents.id, panel?.webContents.id].includes(event.sender.id)) throw new Error('Unauthorized window.');
     return handle(action, payload);

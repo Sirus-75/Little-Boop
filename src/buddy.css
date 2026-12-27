@@ -65,7 +65,7 @@ body[data-hood="down"] .hood-down,body[data-hood="down"] .hood-down-back { displ
 .sitting .leg-left { transform:rotate(14deg) translateY(-4px); }
 .sitting .leg-right { transform:rotate(-14deg) translateY(-4px); }
 
-#bubble { position:absolute; z-index:3; top:1%; left:4%; width:92%; padding:5px 9px; border:1.5px solid #6b6298; border-radius:13px; background:#f5f2ff; color:#2b2546; text-align:center; font-size:clamp(10px,5vw,13.5px); line-height:1.2; box-shadow:0 3px 8px #26204030; pointer-events:none; }
+#bubble { position:absolute; z-index:3; top:0; left:4%; width:92%; padding:4px 8px; border:1.5px solid #6b6298; border-radius:12px; background:#f5f2ff; color:#2b2546; text-align:center; font-size:clamp(9px,5.2vw,12px); line-height:1.18; box-shadow:0 3px 8px #26204030; pointer-events:none; }
 
 @keyframes breathe { 50% { transform:scaleY(1.018); } }
 @keyframes blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.12); } }

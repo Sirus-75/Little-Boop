@@ -9,12 +9,12 @@
   <defs>
     <linearGradient id="fabric" x1=".2" y1="0" x2=".8" y2="1">
       <stop stop-color="#f7f3ff"/>
-      <stop offset=".5" stop-color="#ddd5f0"/>
-      <stop offset="1" stop-color="#b4a9d4"/>
+      <stop offset=".5" stop-color="#dcd4ef"/>
+      <stop offset="1" stop-color="#b1a6d2"/>
     </linearGradient>
     <linearGradient id="fabric-shade" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#c3b8df"/>
-      <stop offset="1" stop-color="#9285b8"/>
+      <stop offset="1" stop-color="#8f83b5"/>
     </linearGradient>
     <linearGradient id="visor" x1=".3" y1="0" x2=".7" y2="1">
       <stop stop-color="#1e2242"/>
@@ -22,7 +22,7 @@
       <stop offset="1" stop-color="#070914"/>
     </linearGradient>
     <linearGradient id="headphone" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#4e4b6b"/>
+      <stop stop-color="#514d70"/>
       <stop offset="1" stop-color="#222036"/>
     </linearGradient>
     <linearGradient id="paw" x1="0" y1="0" x2="0" y2="1">
@@ -30,203 +30,182 @@
       <stop offset="1" stop-color="#1d1b2d"/>
     </linearGradient>
     <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
-      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="1.4" result="blur"/>
+      <feGaussianBlur stdDeviation="1.3" result="blur"/>
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
-  <!-- Ground shadow -->
-  <ellipse class="shadow" cx="100" cy="186" rx="54" ry="7.5" fill="#2b2640" opacity=".22"/>
+  <ellipse class="shadow" cx="100" cy="184" rx="40" ry="6" fill="#2b2640" opacity=".2"/>
 
-  <g class="body" stroke="#3c3456" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Fluffy bear tail -->
-    <circle class="tail" cx="148" cy="150" r="19" fill="url(#fabric-shade)"/>
-    <circle cx="143" cy="144" r="7" fill="#efe9fb" opacity=".45" stroke="none"/>
+  <g class="body" stroke="#3c3456" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle class="tail" cx="136" cy="152" r="14" fill="url(#fabric-shade)"/>
+    <circle cx="132" cy="147" r="5" fill="#efe9fb" opacity=".45" stroke="none"/>
 
-    <!-- Feet / legs with dark paw pads -->
     <g class="leg leg-left">
-      <path d="M72 152q-12 2-15 15-2 13 12 16 14 2 20-9 3-8 1-20Z" fill="url(#fabric)"/>
-      <ellipse cx="73" cy="171" rx="14.5" ry="12" fill="url(#paw)" stroke="#2e2845" stroke-width="2.2"/>
-      <ellipse cx="73" cy="174.5" rx="5.2" ry="3.8" fill="#8b82b5" stroke="none"/>
+      <path d="M80 153q-9 2-11 13-1 10 9 13 11 2 16-7 2-7 1-17Z" fill="url(#fabric)"/>
+      <ellipse cx="80" cy="169" rx="11.5" ry="9.5" fill="url(#paw)" stroke="#2e2845" stroke-width="1.9"/>
+      <ellipse cx="80" cy="172" rx="4.2" ry="3" fill="#8b82b5" stroke="none"/>
       <g fill="#8b82b5" stroke="none">
-        <circle cx="65.5" cy="168.5" r="2.2"/>
-        <circle cx="73" cy="165.8" r="2.2"/>
-        <circle cx="80.5" cy="168.5" r="2.2"/>
+        <circle cx="74" cy="167" r="1.8"/>
+        <circle cx="80" cy="164.8" r="1.8"/>
+        <circle cx="86" cy="167" r="1.8"/>
       </g>
     </g>
     <g class="leg leg-right">
-      <path d="M128 152q12 2 15 15 2 13-12 16-14 2-20-9-3-8-1-20Z" fill="url(#fabric)"/>
-      <ellipse cx="127" cy="171" rx="14.5" ry="12" fill="url(#paw)" stroke="#2e2845" stroke-width="2.2"/>
-      <ellipse cx="127" cy="174.5" rx="5.2" ry="3.8" fill="#8b82b5" stroke="none"/>
+      <path d="M120 153q9 2 11 13 1 10-9 13-11 2-16-7-2-7-1-17Z" fill="url(#fabric)"/>
+      <ellipse cx="120" cy="169" rx="11.5" ry="9.5" fill="url(#paw)" stroke="#2e2845" stroke-width="1.9"/>
+      <ellipse cx="120" cy="172" rx="4.2" ry="3" fill="#8b82b5" stroke="none"/>
       <g fill="#8b82b5" stroke="none">
-        <circle cx="119.5" cy="168.5" r="2.2"/>
-        <circle cx="127" cy="165.8" r="2.2"/>
-        <circle cx="134.5" cy="168.5" r="2.2"/>
+        <circle cx="114" cy="167" r="1.8"/>
+        <circle cx="120" cy="164.8" r="1.8"/>
+        <circle cx="126" cy="167" r="1.8"/>
       </g>
     </g>
 
-    <!-- Hood-down back collar -->
     <g class="hood-down-back">
-      <path d="M46 108q-6 17 12 25 42 15 84 0 18-8 12-25Z" fill="url(#fabric-shade)"/>
+      <path d="M58 112q-4 14 9 20 33 12 66 0 13-6 9-20Z" fill="url(#fabric-shade)"/>
     </g>
 
-    <!-- Dark pants / inner torso peek -->
-    <ellipse cx="100" cy="162" rx="21" ry="13" fill="#18172b" stroke="#3c3456" stroke-width="2"/>
+    <ellipse cx="100" cy="161" rx="16" ry="10" fill="#18172b" stroke="#3c3456" stroke-width="1.8"/>
 
-    <!-- Oversized cozy hoodie body -->
-    <path d="M60 120q10-16 40-16t40 16l9 35q-18 14-49 12-31 2-49-12Z" fill="url(#fabric)"/>
-    <!-- Bottom hem shadow band -->
-    <path d="M53 148q47 13 94 0l2 7q-22 14-49 12-27 2-49-12Z" fill="url(#fabric-shade)"/>
-    <!-- Little kangaroo pocket -->
-    <path d="M84 140q16 4 32 0l5 13q-21 5-42 0Z" fill="#cbc1e4" stroke-width="1.8"/>
-    <!-- Hoodie drawstrings -->
-    <path d="M86 123q-3 12-1 22m29-22q3 12 1 22" fill="none" stroke="#6f6496" stroke-width="2.1"/>
-    <circle cx="85" cy="146" r="2.2" fill="#efe9ff" stroke="#5d5284" stroke-width="1.4"/>
-    <circle cx="115" cy="146" r="2.2" fill="#efe9ff" stroke="#5d5284" stroke-width="1.4"/>
+    <!-- Slimmer cozy hoodie body -->
+    <path d="M70 123q8-13 30-13t30 13l7 30q-14 11-37 10-23 1-37-10Z" fill="url(#fabric)"/>
+    <path d="M65 147q35 10 70 0l2 6q-17 11-37 10-20 1-37-10Z" fill="url(#fabric-shade)"/>
+    <path d="M87 140q13 3 26 0l4 11q-17 4-34 0Z" fill="#cbc1e4" stroke-width="1.5"/>
+    <path d="M89 125q-2 10-1 18m23-18q2 10 1 18" fill="none" stroke="#6f6496" stroke-width="1.8"/>
+    <circle cx="88" cy="144" r="1.9" fill="#efe9ff" stroke="#5d5284" stroke-width="1.2"/>
+    <circle cx="112" cy="144" r="1.9" fill="#efe9ff" stroke="#5d5284" stroke-width="1.2"/>
 
-    <!-- Cozy oversized sleeves / arms -->
+    <!-- Slimmer sleeves -->
     <g class="arm arm-left">
-      <path d="M66 118q-20-1-27 18-4 13 9 17 15 4 24-15Z" fill="url(#fabric)"/>
-      <ellipse cx="52" cy="141" rx="14" ry="11" fill="url(#fabric)"/>
-      <path d="M44 138q9-2 15 6" fill="none" stroke="#998dc0" stroke-width="2"/>
+      <path d="M74 122q-15-1-20 15-3 10 7 13 11 3 18-12Z" fill="url(#fabric)"/>
+      <ellipse cx="63" cy="140" rx="10.5" ry="8.5" fill="url(#fabric)"/>
+      <path d="M57 137q7-1.5 11 4.5" fill="none" stroke="#998dc0" stroke-width="1.7"/>
     </g>
     <g class="arm arm-right">
-      <path d="M134 118q20-1 27 18 4 13-9 17-15 4-24-15Z" fill="url(#fabric)"/>
-      <ellipse cx="148" cy="141" rx="14" ry="11" fill="url(#fabric)"/>
-      <path d="M156 138q-9-2-15 6" fill="none" stroke="#998dc0" stroke-width="2"/>
+      <path d="M126 122q15-1 20 15 3 10-7 13-11 3-18-12Z" fill="url(#fabric)"/>
+      <ellipse cx="137" cy="140" rx="10.5" ry="8.5" fill="url(#fabric)"/>
+      <path d="M143 137q-7-1.5-11 4.5" fill="none" stroke="#998dc0" stroke-width="1.7"/>
     </g>
 
-    <!-- Round bear ears -->
+    <!-- Round bear ears (neatly framed inside viewBox) -->
     <g class="ears">
-      <circle cx="52" cy="40" r="19" fill="url(#fabric)"/>
-      <circle cx="53" cy="42" r="11" fill="url(#fabric-shade)" stroke-width="2"/>
-      <circle cx="148" cy="40" r="19" fill="url(#fabric)"/>
-      <circle cx="147" cy="42" r="11" fill="url(#fabric-shade)" stroke-width="2"/>
+      <circle cx="62" cy="51" r="15" fill="url(#fabric)"/>
+      <circle cx="63" cy="53" r="8.5" fill="url(#fabric-shade)" stroke-width="1.7"/>
+      <circle cx="138" cy="51" r="15" fill="url(#fabric)"/>
+      <circle cx="137" cy="53" r="8.5" fill="url(#fabric-shade)" stroke-width="1.7"/>
     </g>
 
-    <!-- Side headphones peeking out of the hood -->
+    <!-- Side headphones -->
     <g class="headphones">
-      <rect x="20" y="72" width="14" height="32" rx="7" fill="url(#headphone)" stroke="#2e2845" stroke-width="2.2"/>
-      <ellipse cx="25" cy="88" rx="3" ry="9" fill="#5e5a80" opacity=".6" stroke="none"/>
-      <rect x="166" y="72" width="14" height="32" rx="7" fill="url(#headphone)" stroke="#2e2845" stroke-width="2.2"/>
-      <ellipse cx="175" cy="88" rx="3" ry="9" fill="#5e5a80" opacity=".6" stroke="none"/>
+      <rect x="37" y="79" width="11" height="26" rx="5.5" fill="url(#headphone)" stroke="#2e2845" stroke-width="1.9"/>
+      <ellipse cx="41" cy="92" rx="2.4" ry="7" fill="#635e88" opacity=".6" stroke="none"/>
+      <rect x="152" y="79" width="11" height="26" rx="5.5" fill="url(#headphone)" stroke="#2e2845" stroke-width="1.9"/>
+      <ellipse cx="159" cy="92" rx="2.4" ry="7" fill="#635e88" opacity=".6" stroke="none"/>
     </g>
 
-    <!-- Hood UP (oversized cozy hood with pointed front peak) -->
+    <!-- Hood UP -->
     <g class="hood-up">
-      <path d="M25 84q6-35 42-50 18-8 33-8t33 8q36 15 42 50 7 29-22 40-23 9-53 7-30 2-53-7Q18 113 25 84Z" fill="url(#fabric)"/>
-      <!-- Inner hood lining shadow -->
-      <path d="M35 89q8-28 40-43 15-8 25-10 10 2 25 10 32 15 40 43 7 23-20 31-21 6-45 5-24 1-45-5-27-8-20-31Z" fill="url(#fabric-shade)" stroke-width="2"/>
-      <!-- Soft top highlight -->
-      <path d="M39 67q16-24 44-32" fill="none" stroke="#ffffff" stroke-width="3.2" opacity=".75"/>
-      <!-- Lavender diamond emblem on forehead -->
-      <path d="M100 30l6.5 7-6.5 7-6.5-7Z" fill="#9a90dd" stroke="#5d5296" stroke-width="1.6"/>
+      <path d="M41 90q5-29 33-41 14-6 26-6t26 6q28 12 33 41 6 24-17 33-19 7-42 6-23 1-42-6Q35 114 41 90Z" fill="url(#fabric)"/>
+      <path d="M49 94q7-23 32-35 12-6 19-8 7 2 19 8 25 12 32 35 6 19-16 25-17 5-35 4-18 1-35-4-22-6-16-25Z" fill="url(#fabric-shade)" stroke-width="1.7"/>
+      <path d="M52 76q13-19 35-26" fill="none" stroke="#ffffff" stroke-width="2.6" opacity=".75"/>
+      <path d="M100 47l5.2 5.5-5.2 5.5-5.2-5.5Z" fill="#9a90dd" stroke="#5d5296" stroke-width="1.4"/>
     </g>
 
-    <!-- Hood DOWN (clean rounded head) -->
+    <!-- Hood DOWN -->
     <g class="hood-down">
-      <path d="M34 79q2-41 35-46 31-8 62 0 33 5 35 46 6 34-28 42-38 8-76 0-34-8-28-42Z" fill="url(#fabric)"/>
-      <path d="M38 103q14 14 62 16 48-2 62-16l-3 12q-59 20-118 0Z" fill="url(#fabric-shade)"/>
+      <path d="M48 86q2-34 28-38 24-6 48 0 26 4 28 38 5 28-23 35-29 6-58 0-28-7-23-35Z" fill="url(#fabric)"/>
+      <path d="M52 106q11 11 48 13 37-2 48-13l-2 10q-46 16-92 0Z" fill="url(#fabric-shade)"/>
     </g>
 
-    <!-- Glossy dark curved visor face screen -->
-    <path d="M44 90q7-24 37-39 11-6 19-7 8 1 19 7 30 15 37 39 7 20-18 26-38 7-76 0-25-6-18-26Z" fill="url(#visor)" stroke="#3c3456" stroke-width="2.4"/>
-    <!-- Visor glass reflection -->
-    <path d="M51 82q8-17 24-25" stroke="#7d84b8" stroke-width="2.6" fill="none" opacity=".48"/>
-    <circle cx="80" cy="54" r="2.2" fill="#9ea6d6" opacity=".4" stroke="none"/>
+    <!-- Glossy dark curved visor -->
+    <path d="M56 95q6-20 29-32 9-5 15-6 6 1 15 6 23 12 29 32 6 16-14 21-30 6-60 0-20-5-14-21Z" fill="url(#visor)" stroke="#3c3456" stroke-width="2.1"/>
+    <path d="M62 88q6-14 19-20" stroke="#7d84b8" stroke-width="2.2" fill="none" opacity=".48"/>
+    <circle cx="84" cy="65" r="1.8" fill="#9ea6d6" opacity=".4" stroke="none"/>
 
-    <!-- Expressions: NORMAL -->
-    <g class="face-normal" filter="url(#glow)" fill="#d6e6ff" stroke="#8cb6ff" stroke-width="1.2">
-      <rect x="69" y="69" width="11" height="19" rx="5.5"/>
-      <rect x="120" y="69" width="11" height="19" rx="5.5"/>
+    <!-- Expressions -->
+    <g class="face-normal" filter="url(#glow)" fill="#d6e6ff" stroke="#8cb6ff" stroke-width="1">
+      <rect x="75" y="78" width="9" height="15.5" rx="4.5"/>
+      <rect x="116" y="78" width="9" height="15.5" rx="4.5"/>
     </g>
-    <path class="mouth-neutral" d="M94 94q3 4.5 6 0 3 4.5 6 0" fill="none" stroke="#c7deff" stroke-width="2.5" filter="url(#soft-glow)"/>
+    <path class="mouth-neutral" d="M95 98q2.5 3.6 5 0 2.5 3.6 5 0" fill="none" stroke="#c7deff" stroke-width="2.1" filter="url(#soft-glow)"/>
 
-    <!-- Expressions: HAPPY / DANCE (^ ω ^) -->
-    <g class="face-happy" filter="url(#glow)" fill="none" stroke="#d8e8ff" stroke-width="5">
-      <path d="M62 84q12-18 24 0m28 0q12-18 24 0"/>
+    <g class="face-happy" filter="url(#glow)" fill="none" stroke="#d8e8ff" stroke-width="4.2">
+      <path d="M70 89q9.5-14 19 0m22 0q9.5-14 19 0"/>
     </g>
-    <path class="mouth-happy" d="M93 92q3.5 6 7 0 3.5 6 7 0" fill="none" stroke="#d8e8ff" stroke-width="2.8" filter="url(#soft-glow)"/>
+    <path class="mouth-happy" d="M94 96q3 5 6 0 3 5 6 0" fill="none" stroke="#d8e8ff" stroke-width="2.3" filter="url(#soft-glow)"/>
 
-    <!-- Expressions: ANNOYED (fierce glowing eyes) -->
     <g class="face-angry" filter="url(#glow)" fill="#e3efff" stroke="none">
-      <path d="M60 70l26 9q-2 13-13 12-10-1-13-21Z"/>
-      <path d="M140 70l-26 9q2 13 13 12 10-1 13-21Z"/>
+      <path d="M68 79l21 7q-2 10-10.5 9.5-8-1-10.5-16.5Z"/>
+      <path d="M132 79l-21 7q2 10 10.5 9.5 8-1 10.5-16.5Z"/>
     </g>
-    <path class="mouth-angry" d="M93 99q7-6 14 0" fill="none" stroke="#cfe2ff" stroke-width="2.4" filter="url(#soft-glow)"/>
+    <path class="mouth-angry" d="M94 102q6-5 12 0" fill="none" stroke="#cfe2ff" stroke-width="2.1" filter="url(#soft-glow)"/>
 
-    <!-- Expressions: SLEEPING -->
-    <g class="face-sleep" filter="url(#glow)" fill="none" stroke="#c5dcff" stroke-width="4">
-      <path d="M63 83q11 7 22 0m30 0q11 7 22 0"/>
-    </g>
-
-    <!-- Expressions: SURPRISE (big hollow rings) -->
-    <g class="face-surprise" filter="url(#glow)" fill="none" stroke="#d8e8ff" stroke-width="3.6">
-      <circle cx="74" cy="79" r="9.5"/>
-      <circle cx="126" cy="79" r="9.5"/>
-    </g>
-    <path class="mouth-surprise" d="M95 94q2.5 4 5 0 2.5 4 5 0" fill="none" stroke="#d8e8ff" stroke-width="2.3" filter="url(#soft-glow)"/>
-
-    <!-- Expressions: CURIOUS (? wink) -->
-    <g class="face-curious" filter="url(#glow)" fill="none" stroke="#d8e8ff" stroke-width="4">
-      <path d="M72 72q8-4 8 4 0 5-5 7v4"/>
-      <path d="M116 82q10-7 20 0"/>
+    <g class="face-sleep" filter="url(#glow)" fill="none" stroke="#c5dcff" stroke-width="3.4">
+      <path d="M71 89q9 5.5 18 0m22 0q9 5.5 18 0"/>
     </g>
 
-    <!-- Expressions: CRY (watery sad eyes + wobbly mouth) -->
-    <g class="face-cry" filter="url(#glow)" fill="none" stroke="#cbe3ff" stroke-width="4.2">
-      <path d="M62 84q10-9 22-2"/>
-      <path d="M138 84q-10-9-22-2"/>
-      <path d="M64 89q9 4 19 0" stroke="#7eb8ff" stroke-width="2.6"/>
-      <path d="M117 89q10 4 19 0" stroke="#7eb8ff" stroke-width="2.6"/>
+    <g class="face-surprise" filter="url(#glow)" fill="none" stroke="#d8e8ff" stroke-width="3">
+      <circle cx="80" cy="86" r="7.5"/>
+      <circle cx="120" cy="86" r="7.5"/>
     </g>
-    <path class="mouth-sad" d="M92 100q8-7 16 0" fill="none" stroke="#c7deff" stroke-width="2.5" filter="url(#soft-glow)"/>
+    <path class="mouth-surprise" d="M96 98q2 3.2 4 0 2 3.2 4 0" fill="none" stroke="#d8e8ff" stroke-width="2" filter="url(#soft-glow)"/>
 
-    <!-- Expressions: SULK (flat half-lidded grumpy eyes) -->
+    <g class="face-curious" filter="url(#glow)" fill="none" stroke="#d8e8ff" stroke-width="3.3">
+      <path d="M77 80q6.5-3 6.5 3.5 0 4-4 5.5v3"/>
+      <path d="M112 88q8.5-5.5 17 0"/>
+    </g>
+
+    <g class="face-cry" filter="url(#glow)" fill="none" stroke="#cbe3ff" stroke-width="3.4">
+      <path d="M70 90q8-7 18-1.5"/>
+      <path d="M130 90q-8-7-18-1.5"/>
+      <path d="M71 94q7.5 3.2 15.5 0" stroke="#7eb8ff" stroke-width="2.2"/>
+      <path d="M113.5 94q8 3.2 15.5 0" stroke="#7eb8ff" stroke-width="2.2"/>
+    </g>
+    <path class="mouth-sad" d="M93.5 103q6.5-5.5 13 0" fill="none" stroke="#c7deff" stroke-width="2.1" filter="url(#soft-glow)"/>
+
     <g class="face-sulk" filter="url(#glow)" fill="#d6e6ff" stroke="none">
-      <path d="M61 78h24v6q0 6-12 6t-12-6Z"/>
-      <path d="M115 78h24v6q0 6-12 6t-12-6Z"/>
+      <path d="M69 85h19v5q0 4.5-9.5 4.5T69 90Z"/>
+      <path d="M112 85h19v5q0 4.5-9.5 4.5T112 90Z"/>
     </g>
 
-    <!-- Expressions: PEEK (focused curious watching eyes) -->
-    <g class="face-peek" filter="url(#glow)" fill="#e4f0ff" stroke="#8cb6ff" stroke-width="1.2">
-      <rect x="66" y="71" width="13" height="16" rx="6.5"/>
-      <rect x="121" y="71" width="13" height="16" rx="6.5"/>
+    <g class="face-peek" filter="url(#glow)" fill="#e4f0ff" stroke="#8cb6ff" stroke-width="1">
+      <rect x="73" y="79" width="10.5" height="13" rx="5.2"/>
+      <rect x="116.5" y="79" width="10.5" height="13" rx="5.2"/>
     </g>
 
-    <!-- Slanted glowing cheek blush -->
-    <g class="cheeks" stroke="#9eb8ff" stroke-width="2" opacity=".75" filter="url(#soft-glow)">
-      <path d="M56 91l-2.5 5.5m5.5-5.5-2.5 5.5m5.5-5.5-2.5 5.5"/>
-      <path d="M138 91l-2.5 5.5m5.5-5.5-2.5 5.5m5.5-5.5-2.5 5.5"/>
+    <g class="cheeks" stroke="#9eb8ff" stroke-width="1.7" opacity=".75" filter="url(#soft-glow)">
+      <path d="M65 96l-2 4.5m4.5-4.5-2 4.5m4.5-4.5-2 4.5"/>
+      <path d="M131 96l-2 4.5m4.5-4.5-2 4.5m4.5-4.5-2 4.5"/>
     </g>
   </g>
 
-  <!-- Floating mood effects -->
-  <g class="fx-sleep" fill="#6f66a8" font-weight="800" font-size="16" stroke="none">
-    <text x="156" y="45">Z</text>
-    <text x="169" y="34" font-size="13">z</text>
-    <text x="179" y="25" font-size="10">z</text>
+  <!-- Floating mood FX (framed neatly above hood) -->
+  <g class="fx-sleep" fill="#6f66a8" font-weight="800" font-size="14" stroke="none">
+    <text x="148" y="54">Z</text>
+    <text x="159" y="44" font-size="11">z</text>
+    <text x="167" y="36" font-size="9">z</text>
   </g>
-  <g class="fx-angry" stroke="#ef5a52" stroke-width="3.2" fill="none" stroke-linecap="round">
-    <path d="M148 24q7 4 4 11M165 24q-7 4-4 11M148 44q7-4 4-11M165 44q-7-4-4-11"/>
+  <g class="fx-angry" stroke="#ef5a52" stroke-width="2.8" fill="none" stroke-linecap="round">
+    <path d="M142 36q6 3.5 3.5 9.5M157 36q-6 3.5-3.5 9.5M142 53q6-3.5 3.5-9.5M157 53q-6-3.5-3.5-9.5"/>
   </g>
-  <g class="fx-surprise" fill="#f2c94c" stroke="#c89524" stroke-width="1">
-    <path d="M22 44l4-16 6 2-5 15Zm10 8 9-12 5 4-10 11Zm-16 1 11-5 2 6-11 4Z"/>
+  <g class="fx-surprise" fill="#f2c94c" stroke="#c89524" stroke-width=".9">
+    <path d="M35 53l3.5-13 5 1.8-4 12.2Zm8 6.5 7.5-10 4 3.5-8 9Zm-13 .8 9-4 1.8 5-9 3.5Z"/>
   </g>
-  <g class="fx-curious" fill="#6559a8" font-weight="900" font-size="24" stroke="none">
-    <text x="164" y="42">?</text>
+  <g class="fx-curious" fill="#6559a8" font-weight="900" font-size="21" stroke="none">
+    <text x="153" y="52">?</text>
   </g>
-  <g class="fx-cry" fill="#7fc8ff" stroke="#d8eeff" stroke-width="1">
-    <path class="tear tear-left" d="M68 91q-4 7 0 11 4-4 0-11Z"/>
-    <path class="tear tear-right" d="M132 91q-4 7 0 11 4-4 0-11Z"/>
+  <g class="fx-cry" fill="#7fc8ff" stroke="#d8eeff" stroke-width=".9">
+    <path class="tear tear-left" d="M75 95q-3.2 5.5 0 9 3.2-3.5 0-9Z"/>
+    <path class="tear tear-right" d="M125 95q-3.2 5.5 0 9 3.2-3.5 0-9Z"/>
   </g>
-  <g class="fx-sulk" fill="none" stroke="#2d2942" stroke-width="2.2" stroke-linecap="round">
-    <path d="M144 33q5-14 14-8 6-10 14-2 10-4 10 8 8 4 0 11 4 8-8 7-6 6-14 0-12 4-12-6-9-4-4-10Z"/>
-    <path d="M150 32q8 8 18-2m-14 10q12-4 20 2" stroke-width="1.5" opacity=".75"/>
+  <g class="fx-sulk" fill="none" stroke="#2d2942" stroke-width="2" stroke-linecap="round">
+    <path d="M139 44q4-11 11-6.5 5-8 11-1.5 8-3 8 6.5 6.5 3 0 9 3 6.5-6.5 5.5-5 5-11 0-9.5 3-9.5-5-7-3-3-8Z"/>
+    <path d="M144 43q6.5 6.5 14.5-1.5m-11 8q9.5-3 16 1.5" stroke-width="1.3" opacity=".75"/>
   </g>
 </svg>
 </div>
