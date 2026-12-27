@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+<title>Desktop Buddy</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><div class="logo">✿</div><div><strong>Desktop Buddy</strong><small>Companion studio</small></div></div>
+    <nav id="nav" aria-label="Dashboard sections">
+      <button data-page="home">⌂ <span>Home</span></button>
+      <button data-page="chat">◌ <span>Chat</span></button>
+      <button data-page="tasks">✓ <span>Tasks & reminders</span></button>
+      <button data-page="focus">◷ <span>Focus</span></button>
+      <button data-page="shortcuts">↗ <span>Shortcuts</span></button>
+      <button data-page="settings">⚙ <span>Settings</span></button>
+      <button data-page="data">▤ <span>Memory & data</span></button>
+    </nav>
+    <div class="side-note"><span class="dot"></span> Local workspace</div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="panel.js"></script>
+</body></html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<link rel="stylesheet" href="buddy.css"><title>Desktop Buddy</title></head>
+<body>
+<div id="bubble" role="status" hidden></div>
+<div id="pet" tabindex="0" role="button" aria-label="Desktop companion. Click to interact, double-click to open dashboard.">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <defs>
+    <linearGradient id="fabric" x2=".8" y2="1"><stop stop-color="#fff0ff"/><stop offset=".45" stop-color="#d6c9f1"/><stop offset="1" stop-color="#9b8cc8"/></linearGradient>
+    <linearGradient id="lining" x2="0" y2="1"><stop stop-color="#a095d7"/><stop offset="1" stop-color="#655a99"/></linearGradient>
+    <linearGradient id="visor" x2=".7" y2="1"><stop stop-color="#30314f"/><stop offset="1" stop-color="#14182e"/></linearGradient>
+    <linearGradient id="paw" x2="0" y2="1"><stop stop-color="#65658a"/><stop offset="1" stop-color="#393956"/></linearGradient>
+    <filter id="glow" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="2.1" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <ellipse class="shadow" cx="100" cy="186" rx="55" ry="7" fill="#343051" opacity=".2"/>
+  <g class="body" stroke="#51476f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M139 142q17-19 27-7 13 19-8 29-12 5-23-5Z" fill="url(#lining)"/>
+    <g class="leg leg-left">
+      <path d="M69 147l-4 19q-5 6 1 14 5 5 19 4 12-1 13-12l-3-23Z" fill="url(#fabric)"/>
+      <ellipse cx="78" cy="174" rx="17" ry="12" fill="url(#paw)"/>
+      <ellipse cx="78" cy="177" rx="6" ry="4" fill="#a99ce2" stroke="none"/>
+      <g fill="#a99ce2" stroke="none"><circle cx="69" cy="171" r="2.3"/><circle cx="77" cy="168" r="2.3"/><circle cx="85" cy="171" r="2.3"/></g>
+    </g>
+    <g class="leg leg-right">
+      <path d="M105 149l-3 23q1 12 13 12 14 1 19-4 6-8 1-14l-4-19Z" fill="url(#fabric)"/>
+      <ellipse cx="122" cy="174" rx="17" ry="12" fill="url(#paw)"/>
+      <ellipse cx="122" cy="177" rx="6" ry="4" fill="#a99ce2" stroke="none"/>
+      <g fill="#a99ce2" stroke="none"><circle cx="113" cy="171" r="2.3"/><circle cx="121" cy="168" r="2.3"/><circle cx="129" cy="171" r="2.3"/></g>
+    </g>
+    <g class="hood-down-back">
+      <path d="M47 106q-7 15 8 25 45 18 90 0 15-10 8-25Z" fill="url(#lining)"/>
+    </g>
+    <path d="M61 120q7-17 39-17t39 17l6 32q-17 14-45 12-28 2-45-12Z" fill="url(#fabric)"/>
+    <path d="M57 148q43 14 86 0l2 7q-21 13-45 11-24 2-45-11Z" fill="url(#lining)"/>
+    <path d="M84 142q16 5 32 0l4 10q-20 5-40 0Z" fill="#b8a9e2" stroke-width="1.7"/>
+    <path d="M85 122l-3 17m33-17 3 17" fill="none" stroke="#73649f" stroke-width="2"/>
+    <circle cx="82" cy="140" r="2.5" fill="#e7dbff"/><circle cx="118" cy="140" r="2.5" fill="#e7dbff"/>
+    <g class="arm arm-left">
+      <path d="M65 121q-17-3-24 15-4 12 7 17 13 4 22-14Z" fill="url(#fabric)"/>
+      <path d="M44 139q-6 4-4 12 4 10 15 9 9-1 12-9-6-10-23-12Z" fill="url(#fabric)"/>
+      <path d="M45 142q11-1 18 8" fill="none" stroke="#a394cc" stroke-width="2"/>
+    </g>
+    <g class="arm arm-right">
+      <path d="M135 121q17-3 24 15 4 12-7 17-13 4-22-14Z" fill="url(#fabric)"/>
+      <path d="M156 139q6 4 4 12-4 10-15 9-9-1-12-9 6-10 23-12Z" fill="url(#fabric)"/>
+      <path d="M155 142q-11-1-18 8" fill="none" stroke="#a394cc" stroke-width="2"/>
+    </g>
+    <g class="ears">
+      <path d="M38 52Q26 33 42 22q17-11 31 7l-7 25Z" fill="url(#fabric)"/>
+      <path d="M44 44q-7-13 2-18 11-6 20 8l-6 13Z" fill="url(#lining)" stroke-width="1.8"/>
+      <path d="M127 29q14-18 31-7 16 11 4 30l-28 2Z" fill="url(#fabric)"/>
+      <path d="M134 34q9-14 20-8 9 5 2 18l-16 3Z" fill="url(#lining)" stroke-width="1.8"/>
+    </g>
+    <g class="hood-up">
+      <path d="M20 82q8-28 45-48 23-14 35-14t35 14q37 20 45 48 12 30-24 42-24 9-56 7-32 2-56-7Q8 112 20 82Z" fill="url(#fabric)"/>
+      <path d="M32 88q8-26 45-46 14-8 23-9 9 1 23 9 37 20 45 46 10 24-22 32-23 6-46 4-23 2-46-4-32-8-22-32Z" fill="url(#lining)" stroke-width="2"/>
+      <path d="M27 81q12-27 44-42M173 81q-12-27-44-42" stroke="#f7eaff" fill="none" stroke-width="3" opacity=".85"/>
+      <path d="M100 23l6 6-6 6-6-6Z" fill="#9586d6" stroke="none"/>
+    </g>
+    <g class="hood-down">
+      <path d="M32 77q1-41 34-46 34-9 68 0 33 5 34 46 7 35-30 43-38 9-76 0-37-8-30-43Z" fill="url(#fabric)"/>
+      <path d="M37 103q14 15 63 17 49-2 63-17l-4 13q-59 21-118 0Z" fill="url(#lining)"/>
+    </g>
+    <path d="M42 88q8-23 38-40 11-7 20-8 9 1 20 8 30 17 38 40 8 20-19 26-39 8-78 0-27-6-19-26Z" fill="url(#visor)" stroke="#51476f" stroke-width="2.2"/>
+    <path d="M49 80q9-18 26-28" stroke="#73729b" stroke-width="2.5" fill="none" opacity=".55"/>
+    <g class="face-normal" filter="url(#glow)" fill="none" stroke="#c5d9ff" stroke-width="4.6">
+      <ellipse cx="73" cy="78" rx="5" ry="9"/><ellipse cx="127" cy="78" rx="5" ry="9"/>
+    </g>
+    <g class="face-happy" filter="url(#glow)" fill="none" stroke="#c5d9ff" stroke-width="5">
+      <path d="M63 81q10-17 20 0m34 0q10-17 20 0"/>
+    </g>
+    <g class="face-angry" filter="url(#glow)" fill="#c5d9ff" stroke="none">
+      <path d="M62 70l22 8q-2 12-11 11-8-1-11-19Zm76 0-22 8q2 12 11 11 8-1 11-19Z"/>
+    </g>
+    <g class="face-sleep" filter="url(#glow)" fill="none" stroke="#c5d9ff" stroke-width="3.5"><path d="M63 78q10 8 20 0m34 0q10 8 20 0"/></g>
+    <g class="face-surprise" filter="url(#glow)" fill="none" stroke="#c5d9ff" stroke-width="4">
+      <ellipse cx="73" cy="77" rx="8" ry="12"/><ellipse cx="127" cy="77" rx="8" ry="12"/>
+    </g>
+    <g class="cheeks" stroke="#ab96df" stroke-width="2" opacity=".8"><path d="M53 94l-2 5m7-5-2 5m7-5-2 5m86-5 2 5m-7-5 2 5m-7-5 2 5"/></g>
+    <path class="mouth-neutral" d="M93 97q3 5 7 0 4 5 7 0" fill="none" stroke="#c5d9ff" stroke-width="2.4" filter="url(#glow)"/>
+    <path class="mouth-happy" d="M91 95q9 16 18 0Z" fill="#dca6e2" stroke="#c5d9ff" stroke-width="2"/>
+    <path class="mouth-angry" d="M92 102q8-9 16 0" fill="none" stroke="#c5d9ff" stroke-width="2.5"/>
+    <ellipse class="mouth-surprise" cx="100" cy="99" rx="5" ry="6" fill="#dca6e2" stroke="#c5d9ff" stroke-width="2"/>
+  </g>
+  <g class="sleepmarks" fill="#7b68ab" font-weight="bold" font-size="17"><text x="170" y="49">z</text><text x="181" y="34">z</text></g>
+</svg>
+</div>
+<script src="buddy.js"></script>
+</body></html>

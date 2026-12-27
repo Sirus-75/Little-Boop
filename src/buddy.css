@@ -1,0 +1,40 @@
+* { box-sizing:border-box; }
+html,body { width:100%; height:100%; margin:0; overflow:hidden; background:transparent; user-select:none; font-family:"Segoe UI",system-ui,sans-serif; }
+#pet { position:absolute; inset:0; cursor:grab; touch-action:none; outline:none; }
+#pet:active { cursor:grabbing; }
+svg { width:100%; height:100%; pointer-events:none; overflow:visible; }
+body[data-skin="mint"] svg { filter:hue-rotate(-95deg); }
+body[data-skin="honey"] svg { filter:hue-rotate(155deg); }
+.hood-down,.hood-down-back { display:none; }
+body[data-hood="down"] .hood-up { display:none; }
+body[data-hood="down"] .hood-down,body[data-hood="down"] .hood-down-back { display:inline; }
+.body { transform-origin:100px 150px; animation:breathe 2.8s ease-in-out infinite; }
+.pupils { transition:transform .12s ease-out; }
+.face-normal { transform-origin:100px 76px; animation:blink 5.4s infinite; }
+.face-happy,.face-angry,.face-sleep,.face-surprise,.mouth-happy,.mouth-angry,.mouth-surprise,.sleepmarks { display:none; }
+[data-mood="happy"] .face-normal,[data-mood="dance"] .face-normal,[data-mood="annoyed"] .face-normal,[data-mood="sleeping"] .face-normal,[data-mood="surprise"] .face-normal,
+[data-mood="happy"] .mouth-neutral,[data-mood="dance"] .mouth-neutral,[data-mood="annoyed"] .mouth-neutral,[data-mood="surprise"] .mouth-neutral { display:none; }
+[data-mood="happy"] .face-happy,[data-mood="dance"] .face-happy,[data-mood="happy"] .mouth-happy,[data-mood="dance"] .mouth-happy,
+[data-mood="annoyed"] .face-angry,[data-mood="annoyed"] .mouth-angry,[data-mood="sleeping"] .face-sleep,[data-mood="sleeping"] .sleepmarks,
+[data-mood="surprise"] .face-surprise,[data-mood="surprise"] .mouth-surprise { display:inline; }
+.leg,.arm { transform-box:view-box; }
+.leg-left { transform-origin:82px 151px; }
+.leg-right { transform-origin:118px 151px; }
+.arm-left { transform-origin:64px 119px; }
+.arm-right { transform-origin:136px 119px; }
+.walking .leg-left,.walking .arm-right { animation:step .46s ease-in-out infinite alternate; }
+.walking .leg-right,.walking .arm-left { animation:step .46s ease-in-out infinite alternate-reverse; }
+.walking .body { animation:walk-bob .46s ease-in-out infinite; }
+.walking.walking-left svg { transform:scaleX(-1); }
+.walking .shadow { animation:shadow-step .46s ease-in-out infinite; transform-origin:100px 185px; }
+[data-mood="dance"] .body { animation:dance .42s ease-in-out 6; }
+[data-mood="sleeping"] .body { animation:sleep 4s ease-in-out infinite; }
+#bubble { position:absolute; z-index:3; top:1%; left:4%; width:92%; padding:5px 8px; border:1px solid #719b94; border-radius:13px; background:#f1fff7; color:#304c51; text-align:center; font-size:clamp(10px,5vw,14px); line-height:1.18; box-shadow:0 2px 6px #26333e30; pointer-events:none; }
+@keyframes breathe { 50% { transform:scaleY(1.018); } }
+@keyframes blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.12); } }
+@keyframes step { from { transform:rotate(-18deg); } to { transform:rotate(18deg); } }
+@keyframes walk-bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
+@keyframes shadow-step { 50% { transform:scaleX(.94); } }
+@keyframes dance { 25% { transform:rotate(-8deg) translateY(-5px); } 75% { transform:rotate(8deg) translateY(-5px); } }
+@keyframes sleep { 50% { transform:scaleY(.97); } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; } }
