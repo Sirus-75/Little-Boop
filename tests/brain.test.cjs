@@ -38,6 +38,7 @@ test('brain calls user by configured name instead of human', () => {
 test('brain mixes jokes and thoughts without needing pending tasks', () => {
   let time = 50000;
   const brain = new MochiBrain({ current: 'happy', affection: 65, patience: 100, energy: 85, updated: time }, { now: () => time, random: () => 0.1, userName: 'Soumik' });
+  time += 25000;
   const res = brain.chatter([], false);
   assert.ok(res.text.length > 0);
 });
