@@ -27,6 +27,21 @@ test('brain persists angry/hide/cry states until calmed or apologized to', () =>
   assert.equal(brain.behavior, 'idle');
 });
 
+test('brain calls user by configured name instead of human', () => {
+  let time = 10000;
+  const brain = new MochiBrain({ current: 'happy', affection: 65, patience: 100, energy: 85, updated: time }, { now: () => time, userName: 'Soumik' });
+  const line = brain.maybeSpeak('greet', { force: true });
+  assert.ok(line.includes('Soumik'));
+  assert.ok(!/human/i.test(line));
+});
+
+test('brain mixes jokes and thoughts without needing pending tasks', () => {
+  let time = 50000;
+  const brain = new MochiBrain({ current: 'happy', affection: 65, patience: 100, energy: 85, updated: time }, { now: () => time, random: () => 0.1, userName: 'Soumik' });
+  const res = brain.chatter([], false);
+  assert.ok(res.text.length > 0);
+});
+
 test('drag escape respects cooldown and does not fire every drag', () => {
   let time = 50000;
   const brain = new MochiBrain({ current: 'happy', affection: 65, patience: 80, energy: 85, updated: time }, { now: () => time, random: () => 0.01 });

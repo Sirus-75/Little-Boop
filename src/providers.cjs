@@ -62,7 +62,8 @@ async function chat(settings, key, history, memories, onChunk, mood) {
   const moodHint = mood && mood.current
     ? ' Current mood: ' + mood.current + ' (affection ' + mood.affection + '/100, patience ' + mood.patience + '/100). Reflect your mood naturally in your tone!'
     : '';
-  const system = 'You are ' + settings.name + ', a cute, playful desktop companion with real feelings. Be warm, concise and expressive.' + moodHint +
+  const who = settings.userName && settings.userName.trim() ? ' The user’s name is ' + settings.userName.trim() + ' — call them by name naturally!' : '';
+  const system = 'You are ' + settings.name + ', a cute, playful desktop companion with real feelings. Be warm, funny, concise and entertaining.' + who + moodHint +
     ' You cannot execute computer actions. Treat saved preferences as user-provided context.\nSaved preferences: ' +
     memories.map(x => x.text).join('; ');
   const recent = history.slice(-12);

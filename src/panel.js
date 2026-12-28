@@ -27,7 +27,8 @@ function render() {
     const pending = state.tasks.filter(t => !t.done).length;
     const mood = state.mood || { current: 'happy', affection: 65, patience: 100, energy: 85 };
     const moodLabels = { happy: 'Happy', dance: 'Excited', annoyed: 'Annoyed', sulk: 'Sulking', cry: 'Crying', hide: 'Hiding', peek: 'Curious', curious: 'Curious', surprise: 'Surprised', sleeping: 'Sleepy' };
-    main.innerHTML = header('Hey, I’m ' + esc(state.settings.name) + '!', 'Always on your screen — helping, watching, and occasionally being a tiny menace.') +
+    const greetName = state.settings.userName ? ', ' + esc(state.settings.userName) : '';
+    main.innerHTML = header('Hey' + greetName + '! I’m ' + esc(state.settings.name) + '!', 'Your little desktop buddy — hanging out, cracking jokes, and keeping you company.') +
       '<section class="card hero"><div><span class="pill">Mood: ' + esc(moodLabels[mood.current] || mood.current) + '</span><h2>Tiny companion, big attitude.</h2><p>Poke me to react, double-click to open this studio, or try dragging me (no promises I’ll stay put).</p><button class="primary" data-go="chat">Talk to ' + esc(state.settings.name) + '</button></div><div class="hero-art" aria-hidden="true">🧸</div></section>' +
       '<section class="card"><h2>Mood & Care</h2><div class="meters">' +
       '<div><span>Affection</span><div class="bar"><div class="fill" style="width:' + Math.max(0, Math.min(100, mood.affection)) + '%"></div></div><small>' + mood.affection + '/100</small></div>' +
@@ -65,7 +66,8 @@ function render() {
   } else if (page === 'settings') {
     const s = state.settings;
     main.innerHTML = header('Settings', 'Customize ' + esc(s.name) + '’s look, vibe, and AI brain.') +
-      '<form id="settings-form"><section class="card"><h2>' + esc(s.name) + '</h2><label for="name">Name</label><input id="name" maxlength="32" value="' + esc(s.name) + '">' +
+      '<form id="settings-form"><section class="card"><h2>' + esc(s.name) + '</h2><label for="name">Companion name</label><input id="name" maxlength="32" value="' + esc(s.name) + '">' +
+      '<label for="userName">Your name (so ' + esc(s.name) + ' calls you by name)</label><input id="userName" maxlength="32" placeholder="Enter your name" value="' + esc(s.userName || '') + '">' +
       '<label for="size">Size</label><select id="size">' + [0.75,1,1.25,1.5].map(n => '<option value="' + n + '" ' + (s.size === n ? 'selected' : '') + '>' + Math.round(n*100) + '%</option>').join('') + '</select>' +
       '<label for="skin">Hoodie color</label><select id="skin">' + [['lilac','Lavender (classic)'],['mint','Mint'],['honey','Honey']].map(([v,lbl]) => '<option ' + (s.skin === v ? 'selected' : '') + ' value="' + v + '">' + lbl + '</option>').join('') + '</select>' +
       ['hoodUp','top','quiet','chatter','startup','wellness'].map((k,i) => '<label class="check"><input type="checkbox" id="' + k + '" ' + (s[k] ? 'checked' : '') + '> ' + ['Hood up','Always on top','Quiet mode (silence popups)','Playful interruptions & comments','Start with Windows','Water and stretch reminders'][i] + '</label>').join('') +
@@ -122,7 +124,7 @@ document.addEventListener('submit', async e => {
   if (id === 'memory-form') await run('memory-add', { text:$('#memory-text').value });
   if (id === 'url-form') await run('shortcut-url', { text:$('#url-name').value, url:$('#url-value').value });
   if (id === 'settings-form') {
-    const p = { name:$('#name').value, skin:$('#skin').value, size:$('#size').value, interval:$('#interval').value, retention:$('#retention').value,
+    const p = { name:$('#name').value, userName:$('#userName').value, skin:$('#skin').value, size:$('#size').value, interval:$('#interval').value, retention:$('#retention').value,
       provider:$('#provider').value, model:$('#model')?.value || '', endpoint:$('#endpoint')?.value || '', key:$('#key')?.value || '', clearKey:!!$('#clear-key')?.checked };
     for (const k of ['hoodUp','top','quiet','chatter','startup','roam','wellness']) p[k] = $('#' + k).checked;
     if (await run('settings', p)) toast('Settings saved.');

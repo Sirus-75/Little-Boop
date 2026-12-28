@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto');
 
 const defaults = () => ({
-  settings: { name: 'Mochi', size: 1, top: true, quiet: false, chatter: true,
+  settings: { name: 'Mochi', userName: '', size: 1, top: true, quiet: false, chatter: true,
     interval: 15, startup: false, skin: 'lilac', hoodUp: true, designVersion: 3, roam: true, motionVersion: 4, wellness: false, provider: 'none', model: '', endpoint: '',
     retention: 500, position: null },
   mood: { current: 'happy', affection: 65, patience: 100, energy: 85, updated: Date.now() },

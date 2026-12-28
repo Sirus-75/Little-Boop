@@ -1,35 +1,50 @@
-// Centralized behavior & emotion state machine for Mochi.
-// Keeps Mochi lively, chatty, and active — while preventing overlapping
-// bubbles, duplicate back-to-back lines, or stuck drag-escape loops.
+// Centralized companion brain for Mochi.
+// Owns personality, moods, user name personalization, spontaneous entertainment
+// (jokes, thoughts, dances, naps, peeking), movement rhythm, and anti-repeat memory.
 
 const PHRASES = {
-  greet: ['Oh, hi!', 'Boop!', 'Hehe, hey there!', 'Need something?', 'Hi human!', 'Beep boop!'],
-  curious: ['Hm? What’s up?', 'Need a hand with something?', 'Got a task for me?', 'Just poking me for fun?', 'Ooh, what are we doing?'],
-  annoyed: ['Hey, personal space!', 'Stop poking me!', 'Careful… I’m losing patience.', 'Seriously? Again?', 'Hmph! Back off!'],
-  hide: ['Hmph. I’m hiding in the corner.', 'Don’t talk to me right now.', 'Going somewhere quiet.'],
-  cry: ['*sniffs* That was mean…', 'I’m gonna sit here and cry…', 'Okay… my feelings are hurt.'],
-  forgive: ['*sniffs* …okay, I forgive you.', 'Hmph. You’re lucky I’m cute.', 'Fine… we’re good again.'],
-  drag: ['Whoa, careful!', 'Hands off the hoodie!', 'Easy! Not a folder!', 'Wheee! New spot!'],
-  escape: ['Nope, I prefer this spot.', 'Hmph. Moving myself back.', 'I’ll sit where I want, thanks.', 'Catch me if you can!'],
-  peek: ['Watcha working on?', 'I’m keeping an eye on you…', 'No slacking! Keep going.', 'Ooh, looks busy.', 'Show me what you’re typing!'],
-  pat: ['*purrs softly* That’s nice.', 'Hehe, okay… I like that.', 'More headpats later, deal?'],
-  snack: ['YUM! Snack time!', 'Best human ever!', 'Nom nom! Instantly forgiven!'],
-  dance: ['Wiggle wiggle!', 'Tiny paw party!', 'Look at me go!'],
-  nap: ['Zzz… five more minutes…', 'Hoodie nap mode…'],
+  greet: ['Oh, hi {name}!', 'Boop! Hey {name}!', 'Hehe, hey there {name}!', 'Need a laugh, {name}?', 'Hi {name}!'],
+  curious: ['Hm? What’s up, {name}?', 'Whatcha making, {name}?', 'Just poking me for fun, {name}?', 'Ooh, tell me what we’re doing!'],
+  annoyed: ['Hey {name}, personal space!', 'Stop poking me, {name}!', 'Careful… I’m losing patience!', 'Seriously, {name}? Again?', 'Hmph! Back off!'],
+  hide: ['Hmph. I’m hiding in the corner.', 'Don’t talk to me right now, {name}.', 'Going somewhere quiet.'],
+  cry: ['*sniffs* That was mean, {name}…', 'I’m gonna sit here and cry…', 'Okay… my feelings are hurt.'],
+  forgive: ['*sniffs* …okay {name}, I forgive you.', 'Hmph. You’re lucky I’m cute, {name}.', 'Fine… we’re good again!'],
+  drag: ['Whoa, careful {name}!', 'Hands off the hoodie!', 'Easy! Not a folder, {name}!', 'Wheee! New spot!'],
+  escape: ['Nope, I prefer this spot.', 'Hmph. Moving myself back.', 'I’ll sit where I want, thanks.', 'Catch me if you can, {name}!'],
+  peek: ['Watcha working on, {name}?', 'Ooh, looks cool {name}!', 'Just keeping you company right here.', 'Don’t mind me, just vibing beside you.', 'Show me what you’re making!'],
+  pat: ['*purrs softly* Thanks, {name}.', 'Hehe, okay… I like that.', 'More headpats later, deal {name}?'],
+  snack: ['YUM! Best snack ever, {name}!', 'Nom nom! Instantly forgiven!', 'Snacks make everything better!'],
+  dance: ['Wiggle wiggle!', 'Tiny paw party!', 'Look at these moves, {name}!', 'Vibing time!'],
+  nap: ['Zzz… five more minutes…', 'Hoodie nap mode…', 'Wake me up if something cool happens…'],
+  joke: [
+    'Why do programmers hate nature? Too many bugs.',
+    'I tried to catch fog yesterday… I mist.',
+    'Why did the computer catch cold? It left its Windows open!',
+    'My favorite exercise is running… out of battery.',
+    'Do you ever look at a folder and think… nah, later?',
+    'Knock knock. Who’s there? Mochi. Always Mochi.'
+  ],
+  thought: [
+    'Fun fact: I live rent-free on your screen, {name}.',
+    'Honestly, this wallpaper is pretty cozy.',
+    'If I had tiny headphones with music, I’d be vibing right now.',
+    'Plot twist: I’m the main character on this desktop.',
+    'Hey {name}, you’re doing awesome today.',
+    'Just hanging out while you do cool stuff.'
+  ],
   chatterHappy: [
-    'One small step at a time.',
-    'You’re doing great today!',
-    'Just chilling on your screen.',
-    'Don’t forget to blink!',
-    'Water break soon?',
+    'One chill minute at a time, {name}.',
+    'You’re doing great today, {name}!',
     'Boop me if you get bored!',
-    'I’m supervising. Carry on.'
+    'Water break soon, {name}?',
+    'Don’t forget to blink!',
+    'I’m right here if you need company.'
   ],
   chatterGrumpy: [
-    'Hmph. Still slightly mad.',
-    'Maybe a snack would help…',
-    'Are we actually working today?',
-    'Sit up straight, tiny human.'
+    'Hmph. Still slightly mad, {name}.',
+    'Maybe a snack would help… just saying.',
+    'Sit up straight, {name}.',
+    'You haven’t apologized yet, you know.'
   ]
 };
 
@@ -38,21 +53,31 @@ function clamp(n, min = 0, max = 100) {
 }
 
 class MochiBrain {
-  constructor(moodState, { now = () => Date.now(), random = Math.random } = {}) {
+  constructor(moodState, { now = () => Date.now(), random = Math.random, userName = '' } = {}) {
     this.now = now;
     this.random = random;
+    this.userName = (userName || '').trim();
     this.moodState = moodState || { current: 'happy', affection: 65, patience: 100, energy: 85, updated: now() };
-    this.behavior = 'idle'; // idle | stroll | sit | peek | escape | hide | cry | sleep
+    this.behavior = 'idle'; // idle | stroll | sit | peek | escape | hide | cry | sleep | dance
     this.target = null;
-    this.speed = 98;
-    this.until = now() + 1800;
+    this.speed = 92;
+    this.until = now() + 2000;
     this.lastSpeechAt = 0;
     this.lastEscapeAt = 0;
     this.lastPeekAt = 0;
-    this.lastAmbientAt = now() + 6000;
+    this.lastAmbientAt = now() + 4000;
     this.lastPokeAt = 0;
     this.pokeCount = 0;
     this.recentLines = [];
+  }
+
+  setUserName(name) {
+    this.userName = String(name || '').trim().slice(0, 32);
+  }
+
+  format(line) {
+    const name = this.userName || 'friend';
+    return String(line).replaceAll('{name}', name);
   }
 
   snapshot() {
@@ -69,10 +94,10 @@ class MochiBrain {
     const pool = PHRASES[category] || PHRASES.greet;
     const fresh = pool.filter(line => !this.recentLines.includes(line));
     const list = fresh.length ? fresh : pool;
-    const line = list[Math.floor(this.random() * list.length)];
-    this.recentLines.push(line);
-    if (this.recentLines.length > 16) this.recentLines.shift();
-    return line;
+    const raw = list[Math.floor(this.random() * list.length)];
+    this.recentLines.push(raw);
+    if (this.recentLines.length > 18) this.recentLines.shift();
+    return this.format(raw);
   }
 
   maybeSpeak(category, { minGapMs = 4000, force = false } = {}) {
@@ -184,7 +209,7 @@ class MochiBrain {
       return { mood: 'happy', sitting: false, text: this.maybeSpeak('forgive', { force: true }), reply: 'Mochi forgave you!' };
     }
     if (action === 'dance') {
-      this.behavior = 'idle';
+      this.behavior = 'dance';
       this.until = t + 4500;
       this.adjustMood('dance', { affection: 6, energy: -5 });
       return { mood: 'dance', sitting: false, text: this.maybeSpeak('dance', { force: true }), reply: 'Mochi did a happy dance!' };
@@ -213,22 +238,34 @@ class MochiBrain {
       if (this.moodState.patience >= 55) this.adjustMood('neutral', {});
     }
 
-    // Regularly stroll over to watch near where the user is working.
-    if (cursorActivity && !isNegative && t - this.lastPeekAt > 12000) {
+    // Visit near where the user is working to keep them company.
+    if (cursorActivity && !isNegative && t - this.lastPeekAt > 14000) {
       this.lastPeekAt = t;
       this.behavior = 'peek';
       this.until = t + 5500;
       return { action: 'peek' };
     }
 
+    // Mix up spontaneous companion moments instead of just walking/sitting forever.
     if (this.behavior === 'stroll' || this.behavior === 'escape' || this.behavior === 'hide') {
+      const roll = this.random();
+      if (!isNegative && roll < 0.22) {
+        this.behavior = 'dance';
+        this.until = t + 3600;
+        return { action: 'dance', mood: 'dance' };
+      }
+      if (!isNegative && roll < 0.34) {
+        this.behavior = 'sleep';
+        this.until = t + 6500;
+        return { action: 'nap', mood: 'sleeping' };
+      }
       this.behavior = isNegative ? this.behavior : 'sit';
-      this.until = t + 2600 + Math.floor(this.random() * 2400);
-      const restMood = isNegative ? this.moodState.current : (this.random() < 0.45 ? 'curious' : this.random() < 0.7 ? 'happy' : 'neutral');
+      this.until = t + 3200 + Math.floor(this.random() * 2800);
+      const restMood = isNegative ? this.moodState.current : (this.random() < 0.45 ? 'curious' : 'happy');
       return { action: 'rest', mood: restMood };
     }
 
-    // Keep Mochi moving naturally across the screen.
+    // Gentle, natural stroll.
     this.behavior = 'stroll';
     this.until = t + 4200;
     return { action: 'stroll' };
@@ -244,23 +281,22 @@ class MochiBrain {
       return { mood: this.moodState.current, text: this.maybeSpeak('chatterGrumpy', { minGapMs: 12000 }) };
     }
     if (focusActive) return { mood: 'peek', text: this.maybeSpeak('peek', { minGapMs: 12000 }) };
-    if (pendingTasks.length && this.random() < 0.5) {
+
+    const roll = this.random();
+    // Mostly fun entertainment (jokes, thoughts, cozy banter); occasional gentle task mention.
+    if (roll < 0.32) return { mood: 'happy', text: this.maybeSpeak('joke', { minGapMs: 12000 }) };
+    if (roll < 0.6) return { mood: 'curious', text: this.maybeSpeak('thought', { minGapMs: 12000 }) };
+    if (pendingTasks.length && roll < 0.72) {
       const task = pendingTasks[Math.floor(this.random() * pendingTasks.length)];
-      const line = 'Psst! "' + task.text.slice(0, 38) + '" is still waiting.';
+      const line = 'By the way ' + (this.userName || 'friend') + ', "' + task.text.slice(0, 34) + '" is still on your list!';
       if (!this.recentLines.includes(line) && t - this.lastSpeechAt >= 12000) {
         this.lastSpeechAt = t;
         this.recentLines.push(line);
-        if (this.recentLines.length > 16) this.recentLines.shift();
         return { mood: 'curious', text: line };
       }
     }
     if (hour >= 22 || hour < 5) {
-      const line = 'It’s getting late… don’t forget to rest.';
-      if (!this.recentLines.includes(line) && t - this.lastSpeechAt >= 12000) {
-        this.lastSpeechAt = t;
-        this.recentLines.push(line);
-        return { mood: 'sleeping', text: line };
-      }
+      return { mood: 'sleeping', text: this.format('It’s getting late, {name}… don’t forget to rest.') };
     }
     return { mood: 'happy', text: this.maybeSpeak('chatterHappy', { minGapMs: 12000 }) };
   }

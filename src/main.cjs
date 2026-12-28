@@ -209,6 +209,10 @@ async function handle(action, p = {}) {
     case 'settings': {
       const s = state.settings;
       if (typeof p.name === 'string') s.name = p.name.trim().slice(0, 32) || 'Mochi';
+      if (typeof p.userName === 'string') {
+        s.userName = p.userName.trim().slice(0, 32);
+        if (brain) brain.setUserName(s.userName);
+      }
       for (const key of ['top', 'quiet', 'chatter', 'startup', 'wellness', 'hoodUp']) if (typeof p[key] === 'boolean') s[key] = p[key];
       s.roam = true;
       if (['honey','mint','lilac'].includes(p.skin)) s.skin = p.skin;
@@ -335,7 +339,7 @@ app.whenReady().then(async () => {
   if (state.settings.designVersion !== 3 || (row && !previousSettings.designVersion)) {
     state.settings.skin = 'lilac'; state.settings.hoodUp = true; state.settings.designVersion = 3;
   }
-  brain = new MochiBrain(ensureMood());
+  brain = new MochiBrain(ensureMood(), { userName: state.settings.userName || '' });
   save(); createBuddy();
   if (state.settings.provider === 'ollama' && state.settings.model) providers.warmOllama(state.settings.model);
   tray = new Tray(trayImage()); tray.setToolTip('Mochi'); tray.on('double-click', openPanel); menu();
@@ -366,11 +370,22 @@ app.whenReady().then(async () => {
       } else if (decision.action === 'stroll') {
         brain.target = pickRandomTarget();
         brain.speed = 92 + Math.random() * 28;
+      } else if (decision.action === 'dance') {
+        brain.target = null;
+        if (walking) { walking = false; sendBuddy('walking', { active: false, direction: walkDirection }); }
+        const text = brain.maybeSpeak('dance', { minGapMs: 12000 });
+        sendBuddy('brain', { mood: 'dance', sitting: false, text, duration: 3600 });
+      } else if (decision.action === 'nap') {
+        brain.target = null;
+        if (walking) { walking = false; sendBuddy('walking', { active: false, direction: walkDirection }); }
+        const text = brain.maybeSpeak('nap', { minGapMs: 16000 });
+        sendBuddy('brain', { mood: 'sleeping', sitting: true, text, duration: 4800 });
       } else if (decision.action === 'rest') {
         brain.target = null;
         if (walking) { walking = false; sendBuddy('walking', { active: false, direction: walkDirection }); }
-        const text = Math.random() < 0.35 ? brain.maybeSpeak(decision.mood === 'annoyed' ? 'chatterGrumpy' : 'chatterHappy', { minGapMs: 16000 }) : '';
-        sendBuddy('brain', { mood: decision.mood, sitting: brain.isSitting(), text, duration: 3400 });
+        const cat = decision.mood === 'annoyed' ? 'chatterGrumpy' : (Math.random() < 0.5 ? 'thought' : 'joke');
+        const text = Math.random() < 0.4 ? brain.maybeSpeak(cat, { minGapMs: 14000 }) : '';
+        sendBuddy('brain', { mood: decision.mood, sitting: brain.isSitting(), text, duration: 3600 });
       }
       state.mood = brain.snapshot();
     }
