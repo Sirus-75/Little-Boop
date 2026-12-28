@@ -32,7 +32,7 @@ test('drag escape respects cooldown and does not fire every drag', () => {
   const brain = new MochiBrain({ current: 'happy', affection: 65, patience: 80, energy: 85, updated: time }, { now: () => time, random: () => 0.01 });
   const first = brain.onDragEnd();
   assert.equal(first.move, 'away');
-  // Immediate second drag cannot escape again (20s cooldown)
+  // Immediate second drag cannot escape again (10s cooldown)
   time += 3000;
   const second = brain.onDragEnd();
   assert.equal(second.move, 'stop');

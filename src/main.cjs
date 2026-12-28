@@ -344,7 +344,7 @@ app.whenReady().then(async () => {
     return handle(action, payload);
   });
   if (!row) openPanel();
-  let nextChatter = Date.now() + state.settings.interval * 60000;
+  let nextChatter = Date.now() + 20000;
   let nextWellness = Date.now() + 45 * 60000;
   let lastWalkTick = Date.now();
   // Single brain loop: calm roaming, workspace peeking, persistent moods, zero overlapping messages.
@@ -365,11 +365,12 @@ app.whenReady().then(async () => {
         brain.speed = 115;
       } else if (decision.action === 'stroll') {
         brain.target = pickRandomTarget();
-        brain.speed = 72;
+        brain.speed = 92 + Math.random() * 28;
       } else if (decision.action === 'rest') {
         brain.target = null;
         if (walking) { walking = false; sendBuddy('walking', { active: false, direction: walkDirection }); }
-        sendBuddy('brain', { mood: decision.mood, sitting: brain.isSitting() });
+        const text = Math.random() < 0.35 ? brain.maybeSpeak(decision.mood === 'annoyed' ? 'chatterGrumpy' : 'chatterHappy', { minGapMs: 16000 }) : '';
+        sendBuddy('brain', { mood: decision.mood, sitting: brain.isSitting(), text, duration: 3400 });
       }
       state.mood = brain.snapshot();
     }
@@ -438,9 +439,9 @@ app.whenReady().then(async () => {
     if (now >= nextChatter) {
       if (!state.settings.quiet && state.settings.chatter) {
         const res = brain.chatter(state.tasks.filter(t => !t.done), !!state.focus);
-        if (res.text) sendBuddy('brain', { mood: res.mood, sitting: brain.isSitting(), text: res.text, duration: 4200 });
+        if (res.text) sendBuddy('brain', { mood: res.mood, sitting: brain.isSitting(), text: res.text, duration: 4000 });
       }
-      nextChatter = now + state.settings.interval * 60000;
+      nextChatter = now + 22000 + Math.random() * 14000;
     }
   }, 5000);
 });
